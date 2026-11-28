@@ -30,11 +30,11 @@ import StarRating from '../components/StarRating.vue'
 import ThemeSelect from '../components/ThemeSelect.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import {
-  buildImageUrl,
   coverImageSrcSet,
   coverImageUrl,
   fetchMangaMeta,
   fetchMangaPages,
+  readerPageUrl,
   updateMangaRating,
 } from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
@@ -91,8 +91,7 @@ let programmaticTimer: ReturnType<typeof setTimeout> | undefined
 const waterfallItems = computed(() =>
   pages.value.map(page => ({ width: getPageRatio(page), height: 1 })),
 )
-// Reader page URLs stay exactly /image?path=…: the server rewrites and prefetches by them.
-const pageUrls = computed(() => pages.value.map(page => buildImageUrl(page.path)))
+const pageUrls = computed(() => pages.value.map(page => readerPageUrl(page)))
 // Network order is decided here, not by what the virtual list happens to render.
 const { ready: readyPages } = usePagePreloader(pageUrls, currentPageIndex)
 const mangaTypeLabel = computed(() => {

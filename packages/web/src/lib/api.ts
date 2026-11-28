@@ -66,6 +66,22 @@ export function buildImageUrl(path: string, options: ImageOptions = {}): string 
   return `${apiBase}/image?${params.toString()}`
 }
 
+/** Pages wider than this (spreads, oversized scans) are downscaled; the rest are served as-is. */
+const READER_DOWNSCALE_ABOVE = 2400
+
+/**
+ * URL for a reader page. Resizing costs the server ~1s of CPU per page, far more than
+ * sending the original, so only oversized pages get a 1600px WebP. The query must stay
+ * exactly `path=…&w=1600&format=webp&q=80` (or bare `path=…`): the server's prefetch and
+ * cache warm-up build the same URLs.
+ */
+export function readerPageUrl(page: Pick<MangaPage, 'path' | 'width'>): string {
+  if (typeof page.width === 'number' && page.width > READER_DOWNSCALE_ABOVE) {
+    return buildImageUrl(page.path, { width: 1600, format: 'webp', quality: 80 })
+  }
+  return buildImageUrl(page.path)
+}
+
 /** Cover thumbnails share one URL shape everywhere so the list and detail views hit the same cache entry. */
 export function coverImageUrl(path: string, scale = 1): string {
   const width = Math.round(480 * scale)
