@@ -1,3 +1,11 @@
+## v0.3.3
+
+[v0.3.2...v0.3.3](https://github.com/Jannchie/yomi-manga/compare/v0.3.2...v0.3.3)
+
+### :zap: Performance
+
+- **web**: 阅读页按优先级加载图片：当前页优先，其后预加载下方 3 页、上方 1 页，同时最多 3 个请求，离开窗口的请求会被取消；打开作品时不再一次并发请求二十多张大图 - By [Jannchie](mailto:jannchie@gmail.com) in [d25feaf](https://github.com/Jannchie/yomi-manga/commit/d25feaf)
+
 ## v0.3.2
 
 [v0.3.1...v0.3.2](https://github.com/Jannchie/yomi-manga/compare/v0.3.1...v0.3.2)
