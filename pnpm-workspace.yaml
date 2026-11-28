@@ -2,6 +2,15 @@ shellEmulator: true
 
 trustPolicy: no-downgrade
 
+# Our own packages are trusted as soon as they are published.
+minimumReleaseAgeExclude:
+  - '@jannchie/*'
+
+overrides:
+  # ipx only references unstorage in its type declarations; the API uses ipxFSStorage, so
+  # unstorage (and its chokidar file watcher) is never loaded at runtime.
+  ipx>unstorage: '-'
+
 packages:
   - 'packages/*'
 
