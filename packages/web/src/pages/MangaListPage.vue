@@ -402,10 +402,6 @@ function normalizeSearch(value: string): string | null {
   cursor: pointer;
 }
 
-.library__search-clear:hover {
-  color: var(--ink);
-}
-
 .library__search-kbd {
   display: inline-flex;
   align-items: center;
@@ -502,9 +498,6 @@ function normalizeSearch(value: string): string | null {
   border-radius: var(--radius-sm);
   background: var(--surface-muted);
   box-shadow: var(--cover-shadow);
-  transition:
-    transform 220ms var(--ease-out),
-    box-shadow 220ms var(--ease-out);
 }
 
 .manga-card__cover::after {
@@ -530,17 +523,6 @@ function normalizeSearch(value: string): string | null {
 
 .manga-card__cover img.is-loaded {
   opacity: 1;
-}
-
-@media (hover: hover) {
-  a.manga-card:hover .manga-card__cover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-md);
-  }
-
-  a.manga-card:hover .manga-card__title {
-    color: var(--accent);
-  }
 }
 
 .manga-card__no-cover {
@@ -597,7 +579,6 @@ function normalizeSearch(value: string): string | null {
   line-clamp: 2;
   /* Always reserve two lines so the meta line sits at the same height across a row. */
   min-height: calc(2 * 1.45em);
-  transition: color 140ms ease;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }

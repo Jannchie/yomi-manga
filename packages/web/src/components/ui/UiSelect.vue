@@ -186,7 +186,6 @@ function onListKeydown(event: KeyboardEvent): void {
           :class="{ 'is-active': index === activeIndex }"
           :aria-selected="option.value === model"
           @click="choose(index)"
-          @mousemove="activeIndex = index"
         >
           <JIcon v-if="option.icon" :icon="option.icon" :size="16" class="ui-select__option-icon" />
           <span class="ui-select__option-label" :lang="option.lang">{{ option.label }}</span>

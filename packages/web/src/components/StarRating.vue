@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<StarRatingProps>(), {
 const emit = defineEmits<StarRatingEmits>()
 const { t } = useI18n()
 
-const hoverValue = ref<number | null>(null)
+const previewStar = ref<number | null>(null)
 const safeMax = computed(() => Math.max(1, Math.round(props.max)))
 const normalizedValue = computed(() => {
   if (typeof props.value !== 'number' || !Number.isFinite(props.value)) {
@@ -45,11 +45,11 @@ const isInteractive = computed(() => !props.readonly && !props.disabled)
 const stars = computed(() => Array.from({ length: safeMax.value }, (_, index) => index + 1))
 const iconSize = computed(() => (props.size === 'sm' ? 14 : 20))
 const previewValue = computed(() => {
-  if (!isInteractive.value || hoverValue.value === null) {
+  if (!isInteractive.value || previewStar.value === null) {
     return normalizedValue.value
   }
 
-  return hoverValue.value
+  return previewStar.value
 })
 const groupLabel = computed(() => {
   if (props.ariaLabel) {
@@ -67,16 +67,23 @@ function isFilled(star: number): boolean {
   return previewValue.value !== null && star <= previewValue.value
 }
 
-function setHover(star: number): void {
+function setPreview(star: number): void {
   if (!isInteractive.value) {
     return
   }
 
-  hoverValue.value = star
+  previewStar.value = star
 }
 
-function clearHover(): void {
-  hoverValue.value = null
+/** Preview only for keyboard focus; a mouse click also focuses the button. */
+function onStarFocus(event: FocusEvent, star: number): void {
+  if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
+    setPreview(star)
+  }
+}
+
+function clearPreview(): void {
+  previewStar.value = null
 }
 
 function select(star: number): void {
@@ -97,13 +104,12 @@ function select(star: number): void {
       `is-${size}`,
       {
         'is-interactive': isInteractive,
-        'is-hovering': hoverValue !== null,
+        'is-previewing': previewStar !== null,
         'is-disabled': disabled,
       },
     ]"
     role="group"
     :aria-label="groupLabel"
-    @mouseleave="clearHover"
   >
     <component
       :is="isInteractive ? 'button' : 'span'"
@@ -115,9 +121,8 @@ function select(star: number): void {
       :title="isInteractive ? t('rating.set', { value: star }) : undefined"
       :aria-label="isInteractive ? t('rating.set', { value: star }) : undefined"
       :aria-pressed="isInteractive ? normalizedValue === star : undefined"
-      @mouseenter="setHover(star)"
-      @focus="setHover(star)"
-      @blur="clearHover"
+      @focus="onStarFocus($event, star)"
+      @blur="clearPreview"
       @click="select(star)"
     >
       <JIcon
@@ -167,15 +172,11 @@ function select(star: number): void {
     color 120ms ease;
 }
 
-.is-interactive .star-rating__star:hover {
-  transform: scale(1.12);
-}
-
 .is-interactive .star-rating__star:active {
   transform: scale(0.92);
 }
 
-.is-hovering .star-rating__star.is-filled {
+.is-previewing .star-rating__star.is-filled {
   color: color-mix(in oklab, var(--accent) 80%, var(--ink));
 }
 

@@ -193,11 +193,6 @@ function submitJump(): void {
     color 140ms ease;
 }
 
-.pagination__btn:hover:not(:disabled):not(.is-current) {
-  background: var(--surface-muted);
-  color: var(--ink);
-}
-
 .pagination__btn:disabled {
   cursor: not-allowed;
   opacity: 0.35;

@@ -1035,11 +1035,6 @@ async function updateRating(nextRating: number | null): Promise<void> {
   letter-spacing: 0.02em;
 }
 
-.detail__category:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .detail__title {
   color: var(--ink);
   font-size: clamp(1.25rem, 1rem + 1.5vw, 2.125rem);
