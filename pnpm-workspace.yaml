@@ -11,6 +11,14 @@ overrides:
   # unstorage (and its chokidar file watcher) is never loaded at runtime.
   ipx>unstorage: '-'
 
+# Which dependencies may run install scripts (pnpm 11+; older pnpm reads
+# onlyBuiltDependencies in package.json). Only better-sqlite3 needs its native build.
+allowBuilds:
+  better-sqlite3: true
+  '@parcel/watcher': false
+  esbuild: false
+  sharp: false
+
 packages:
   - 'packages/*'
 
