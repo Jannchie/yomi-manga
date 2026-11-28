@@ -24,7 +24,8 @@ pnpm dev        # Run API and web apps in parallel
 pnpm dev:api    # Run API only
 pnpm dev:web    # Run web only
 pnpm build      # Build all packages
-pnpm lint       # Lint the repo with ESLint
+pnpm lint       # Lint the repo with oxlint
+pnpm format     # Format the repo with oxfmt
 pnpm preview    # Preview the web build
 pnpm sync       # Run API sync script
 ```

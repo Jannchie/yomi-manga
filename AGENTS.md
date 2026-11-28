@@ -13,7 +13,8 @@ pnpm dev        # Run API and web in parallel
 pnpm dev:api    # Run API only (tsx watch)
 pnpm dev:web    # Run web only (Vite dev server)
 pnpm build      # Build all packages
-pnpm lint       # Lint the repo with ESLint
+pnpm lint       # Lint the repo with oxlint
+pnpm format     # Format the repo with oxfmt (pnpm format:check to verify)
 pnpm preview    # Preview the web build
 pnpm sync       # Run API sync script
 ```
@@ -23,7 +24,7 @@ pnpm sync       # Run API sync script
 - Use TypeScript and ES modules throughout.
 - Indentation is 2 spaces; strings use single quotes; no semicolons in TS/JS.
 - Vue components use PascalCase (e.g., `StarRating.vue`), pages use `*Page.vue`, and API modules use lower-case file names (e.g., `db.ts`).
-- Lint with `pnpm lint` (ESLint with `@jannchie/eslint-config`).
+- Lint with `pnpm lint` (oxlint, config in `.oxlintrc.json`) and format with `pnpm format` (oxfmt, config in `.oxfmtrc.json`). Do not use Prettier.
 
 ## Testing Guidelines
 
