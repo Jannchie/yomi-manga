@@ -1,3 +1,28 @@
+## v0.3.0
+
+[v0.2.2...v0.3.0](https://github.com/Jannchie/yomi-manga/compare/v0.2.2...v0.3.0)
+
+### :sparkles: Features
+
+- **web**: 新增设计 token、中日文分别适配的字体栈（标题按假名自动选日文字形）和浅色 / 深色 / 跟随系统主题切换 - By [Jannchie](mailto:jannchie@gmail.com) in [6ee2f8e](https://github.com/Jannchie/yomi-manga/commit/6ee2f8e)
+- **web**: 新增自绘下拉菜单、分页（支持跳页）和评分组件，图标统一使用 jannchie icons - By [Jannchie](mailto:jannchie@gmail.com) in [ecffd26](https://github.com/Jannchie/yomi-manga/commit/ecffd26)
+- **web**: 重新设计书库页和阅读页：封面网格、分类筛选、搜索快捷键，阅读页自动隐藏顶栏、页码跳转、进度条、页宽调节和全屏 - By [Jannchie](mailto:jannchie@gmail.com) in [bde421a](https://github.com/Jannchie/yomi-manga/commit/bde421a)
+
+### :art: Refactors
+
+- **web**: 精简共用组件和样式，阅读页滚动处理改为每帧一次，图片加载状态不再触发重渲染 - By [Jannchie](mailto:jannchie@gmail.com) in [e4797d6](https://github.com/Jannchie/yomi-manga/commit/e4797d6)
+
+### :lipstick: Styles
+
+- 用 oxfmt 格式化全仓并修复 oxlint 警告 - By [Jannchie](mailto:jannchie@gmail.com) in [f645609](https://github.com/Jannchie/yomi-manga/commit/f645609)
+- **web**: 布局统一到同一组栏线和基线，图标与内容边线对齐 - By [Jannchie](mailto:jannchie@gmail.com) in [bdab41f](https://github.com/Jannchie/yomi-manga/commit/bdab41f)
+- **web**: 书库页和阅读页共用同一个顶栏 - By [Jannchie](mailto:jannchie@gmail.com) in [c2825cd](https://github.com/Jannchie/yomi-manga/commit/c2825cd)
+- **web**: 移除鼠标悬停效果 - By [Jannchie](mailto:jannchie@gmail.com) in [f5342af](https://github.com/Jannchie/yomi-manga/commit/f5342af)
+
+### :wrench: Chores
+
+- 用 oxlint 和 oxfmt 替换 ESLint - By [Jannchie](mailto:jannchie@gmail.com) in [336bb0c](https://github.com/Jannchie/yomi-manga/commit/336bb0c)
+
 ## v0.2.2
 
 [v0.2.1...v0.2.2](https://github.com/Jannchie/yomi-manga/compare/v0.2.1...v0.2.2)
