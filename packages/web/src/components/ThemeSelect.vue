@@ -19,10 +19,5 @@ const options = computed<UiSelectOption<ThemeMode>[]>(() => [
 </script>
 
 <template>
-  <UiSelect
-    v-model="themeMode"
-    :options="options"
-    :label="t('theme.label')"
-    icon-only
-  />
+  <UiSelect v-model="themeMode" :options="options" :label="t('theme.label')" icon-only />
 </template>

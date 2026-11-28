@@ -103,9 +103,7 @@ export async function fetchMangaPage(
 }
 
 export async function fetchMangaPages(mangaId: number): Promise<MangaPage[]> {
-  const response = await fetchJson<{ data: MangaPage[] }>(
-    `/manga/${mangaId}/pages`,
-  )
+  const response = await fetchJson<{ data: MangaPage[] }>(`/manga/${mangaId}/pages`)
   return response.data
 }
 

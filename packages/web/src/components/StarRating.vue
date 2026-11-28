@@ -93,7 +93,14 @@ function select(star: number): void {
 <template>
   <div
     class="star-rating"
-    :class="[`is-${size}`, { 'is-interactive': isInteractive, 'is-hovering': hoverValue !== null, 'is-disabled': disabled }]"
+    :class="[
+      `is-${size}`,
+      {
+        'is-interactive': isInteractive,
+        'is-hovering': hoverValue !== null,
+        'is-disabled': disabled,
+      },
+    ]"
     role="group"
     :aria-label="groupLabel"
     @mouseleave="clearHover"

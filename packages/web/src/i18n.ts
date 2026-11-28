@@ -28,8 +28,7 @@ function readStoredLocale(): Locale | null {
   try {
     const stored = localStorage.getItem(localeStorageKey)
     return isLocale(stored) ? stored : null
-  }
-  catch {
+  } catch {
     return null
   }
 }

@@ -14,20 +14,23 @@ export interface UiSelectOption<V> {
   lang?: string
 }
 
-const props = withDefaults(defineProps<{
-  options: UiSelectOption<T>[]
-  label: string
-  icon?: Icon<string>
-  /** Show only the icon in the trigger (label stays accessible). */
-  iconOnly?: boolean
-  align?: 'start' | 'end'
-  placement?: 'bottom' | 'top'
-}>(), {
-  icon: undefined,
-  iconOnly: false,
-  align: 'end',
-  placement: 'bottom',
-})
+const props = withDefaults(
+  defineProps<{
+    options: UiSelectOption<T>[]
+    label: string
+    icon?: Icon<string>
+    /** Show only the icon in the trigger (label stays accessible). */
+    iconOnly?: boolean
+    align?: 'start' | 'end'
+    placement?: 'bottom' | 'top'
+  }>(),
+  {
+    icon: undefined,
+    iconOnly: false,
+    align: 'end',
+    placement: 'bottom',
+  },
+)
 
 const model = defineModel<T>({ required: true })
 
@@ -44,11 +47,14 @@ const triggerIcon = computed(() => selected.value?.icon ?? props.icon)
 
 onClickOutside(root, () => close(false))
 
-watch(open, async (value) => {
+watch(open, async value => {
   if (!value) {
     return
   }
-  activeIndex.value = Math.max(0, props.options.findIndex(option => option.value === model.value))
+  activeIndex.value = Math.max(
+    0,
+    props.options.findIndex(option => option.value === model.value),
+  )
   await nextTick()
   listbox.value?.focus()
 })
@@ -133,10 +139,7 @@ function onListKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="ui-select"
-  >
+  <div ref="root" class="ui-select">
     <button
       ref="trigger"
       type="button"
@@ -150,22 +153,11 @@ function onListKeydown(event: KeyboardEvent): void {
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <JIcon
-        v-if="triggerIcon"
-        :icon="triggerIcon"
-        :size="18"
-      />
+      <JIcon v-if="triggerIcon" :icon="triggerIcon" :size="18" />
       <template v-if="!iconOnly">
         <span class="sr-only">{{ label }}:</span>
-        <span
-          class="ui-select__value"
-          :lang="selected?.lang"
-        >{{ selected?.label }}</span>
-        <JIcon
-          :icon="IconChevronDown"
-          :size="14"
-          class="ui-select__chevron"
-        />
+        <span class="ui-select__value" :lang="selected?.lang">{{ selected?.label }}</span>
+        <JIcon :icon="IconChevronDown" :size="14" class="ui-select__chevron" />
       </template>
     </button>
 
@@ -182,10 +174,7 @@ function onListKeydown(event: KeyboardEvent): void {
         :aria-activedescendant="activeIndex >= 0 ? `${id}-opt-${activeIndex}` : undefined"
         @keydown="onListKeydown"
       >
-        <li
-          class="ui-select__heading"
-          aria-hidden="true"
-        >
+        <li class="ui-select__heading" aria-hidden="true">
           {{ label }}
         </li>
         <li
@@ -199,25 +188,12 @@ function onListKeydown(event: KeyboardEvent): void {
           @click="choose(index)"
           @mousemove="activeIndex = index"
         >
-          <JIcon
-            v-if="option.icon"
-            :icon="option.icon"
-            :size="16"
-            class="ui-select__option-icon"
-          />
-          <span
-            class="ui-select__option-label"
-            :lang="option.lang"
-          >{{ option.label }}</span>
-          <span
-            v-if="option.hint && option.hint !== option.label"
-            class="ui-select__hint"
-          >{{ option.hint }}</span>
-          <JIcon
-            :icon="IconCheck"
-            :size="16"
-            class="ui-select__check"
-          />
+          <JIcon v-if="option.icon" :icon="option.icon" :size="16" class="ui-select__option-icon" />
+          <span class="ui-select__option-label" :lang="option.lang">{{ option.label }}</span>
+          <span v-if="option.hint && option.hint !== option.label" class="ui-select__hint">{{
+            option.hint
+          }}</span>
+          <JIcon :icon="IconCheck" :size="16" class="ui-select__check" />
         </li>
       </ul>
     </Transition>

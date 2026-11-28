@@ -70,18 +70,17 @@ const PUBLISH_DATE_KEYS = new Set([
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
-const options = parseArgs(process.argv.slice(2))
+const cliOptions = parseArgs(process.argv.slice(2))
 
-if (options) {
-  await run(options)
+if (cliOptions) {
+  await run(cliOptions)
 }
 
 async function run(options: SyncOptions): Promise<void> {
   let entries: Dirent[]
   try {
     entries = await readdir(options.root, { withFileTypes: true })
-  }
-  catch (error) {
+  } catch (error) {
     console.error(`Failed to read root directory: ${options.root}`)
     console.error(error)
     process.exitCode = 1
@@ -140,9 +139,7 @@ async function scanManga(
   const metaFile = pickMetaFile(files)
   const meta = await readMetaFile(dirPath, metaFile)
   const title = pickTitle(meta, slug)
-  const type = meta
-    ? getString(meta, 'category') ?? getString(meta, 'type')
-    : null
+  const type = meta ? (getString(meta, 'category') ?? getString(meta, 'type')) : null
   const tagsJson = meta ? formatTags(meta) : null
   const metaJson = meta ? JSON.stringify(meta) : null
   const publishedAt = meta ? pickPublishedAt(meta) : null
@@ -204,7 +201,10 @@ function pickMetaFile(files: string[]): string | null {
   return jsonFiles.toSorted((a, b) => collator.compare(a, b))[0] ?? null
 }
 
-async function readMetaFile(dirPath: string, metaFile: string | null): Promise<MangaMetaPayload | null> {
+async function readMetaFile(
+  dirPath: string,
+  metaFile: string | null,
+): Promise<MangaMetaPayload | null> {
   if (!metaFile) {
     return null
   }
@@ -216,8 +216,7 @@ async function readMetaFile(dirPath: string, metaFile: string | null): Promise<M
       return parsed as MangaMetaPayload
     }
     return null
-  }
-  catch (error) {
+  } catch (error) {
     console.warn(`Failed to parse metadata: ${dirPath}/${metaFile}`)
     console.warn(error)
     return null
@@ -226,11 +225,10 @@ async function readMetaFile(dirPath: string, metaFile: string | null): Promise<M
 
 async function readMangaDirectory(
   dirPath: string,
-): Promise<{ files: string[], imageNames: string[] }> {
+): Promise<{ files: string[]; imageNames: string[] }> {
   const entries = await readdir(dirPath, { withFileTypes: true })
   const files = entries.filter(entry => entry.isFile()).map(entry => entry.name)
-  const imageNames = files
-    .filter(name => IMAGE_EXTENSIONS.has(path.extname(name).toLowerCase()))
+  const imageNames = files.filter(name => IMAGE_EXTENSIONS.has(path.extname(name).toLowerCase()))
 
   return { files, imageNames }
 }
@@ -402,11 +400,10 @@ function normalizeRelative(root: string, target: string): string {
 
 async function readImageSize(
   filePath: string,
-): Promise<{ width?: number, height?: number } | null> {
+): Promise<{ width?: number; height?: number } | null> {
   try {
     return await imageSizeFromFile(filePath)
-  }
-  catch (error) {
+  } catch (error) {
     console.warn(`Failed to read image size: ${filePath}`)
     console.warn(error)
     return null
@@ -433,8 +430,7 @@ async function upsertManga(entry: MangaEntry): Promise<void> {
             meta: entry.metaJson,
             publishedAt: entry.publishedAt,
           })
-          .run()
-          .lastInsertRowid,
+          .run().lastInsertRowid,
       )
 
   if (existing) {
@@ -476,7 +472,7 @@ function loadExistingPageCounts(): Map<string, number> {
     .from(mangaMeta)
     .leftJoin(mangaData, eq(mangaMeta.id, mangaData.mangaId))
     .groupBy(mangaMeta.slug)
-    .all() as Array<{ slug: string, count: number }>
+    .all() as Array<{ slug: string; count: number }>
 
   const map = new Map<string, number>()
   for (const row of rows) {
@@ -504,7 +500,12 @@ function loadExistingPageSizes(slug: string): Map<string, ExistingPageSize> {
     })
     .from(mangaData)
     .where(eq(mangaData.mangaId, existing.id))
-    .all() as Array<{ path: string, width: number | null, height: number | null, ratio: number | null }>
+    .all() as Array<{
+    path: string
+    width: number | null
+    height: number | null
+    ratio: number | null
+  }>
 
   const map = new Map<string, ExistingPageSize>()
   for (const row of rows) {
@@ -517,7 +518,7 @@ async function pruneManga(activeSlugs: string[]): Promise<void> {
   const existing = db
     .select({ slug: mangaMeta.slug, id: mangaMeta.id })
     .from(mangaMeta)
-    .all() as Array<{ slug: string, id: number }>
+    .all() as Array<{ slug: string; id: number }>
   const stale = existing.filter(row => !activeSlugs.includes(row.slug))
 
   if (stale.length === 0) {

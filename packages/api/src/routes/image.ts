@@ -14,8 +14,7 @@ class AsyncLimiter {
     await this.acquire()
     try {
       return await task()
-    }
-    finally {
+    } finally {
       this.release()
     }
   }
@@ -26,7 +25,7 @@ class AsyncLimiter {
       return
     }
 
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       this.queue.push(resolve)
     })
     this.active += 1
@@ -41,14 +40,9 @@ class AsyncLimiter {
   }
 }
 
-const mediaRoot = path.resolve(
-  process.cwd(),
-  process.env.MANGA_ROOT ?? 'manga',
-)
+const mediaRoot = path.resolve(process.cwd(), process.env.MANGA_ROOT ?? 'manga')
 const imageMaxAge = Number(process.env.IMAGE_MAX_AGE ?? 3600)
-const resolvedImageMaxAge = Number.isFinite(imageMaxAge) && imageMaxAge > 0
-  ? imageMaxAge
-  : 3600
+const resolvedImageMaxAge = Number.isFinite(imageMaxAge) && imageMaxAge > 0 ? imageMaxAge : 3600
 const imageConcurrency = Number(process.env.IMAGE_MAX_CONCURRENCY ?? 2)
 const resolvedImageConcurrency = Number.isFinite(imageConcurrency)
   ? Math.max(1, Math.floor(imageConcurrency))
@@ -60,14 +54,12 @@ const ipx = createIPX({
     maxAge: resolvedImageMaxAge,
   }),
 })
-const safeMediaRoot = mediaRoot.endsWith(path.sep)
-  ? mediaRoot
-  : `${mediaRoot}${path.sep}`
+const safeMediaRoot = mediaRoot.endsWith(path.sep) ? mediaRoot : `${mediaRoot}${path.sep}`
 const imageProcessLimiter = new AsyncLimiter(resolvedImageConcurrency)
 
 export const imageRoutes = new Hono()
 
-imageRoutes.get('/image', async (c) => {
+imageRoutes.get('/image', async c => {
   const requestedPath = c.req.query('path')
   if (!requestedPath) {
     return c.json({ error: 'missing_path' }, 400)
@@ -94,8 +86,7 @@ imageRoutes.get('/image', async (c) => {
         'Cache-Control': `public, max-age=${resolvedImageMaxAge}`,
         'Content-Type': contentType(targetPath),
       })
-    }
-    catch {
+    } catch {
       return c.json({ error: 'not_found' }, 404)
     }
   }
@@ -126,8 +117,7 @@ imageRoutes.get('/image', async (c) => {
     }
 
     return c.body(toResponseBody(data), 200, headers)
-  }
-  catch (error) {
+  } catch (error) {
     const status = extractIpxStatus(error)
     if (status === 404) {
       return c.json({ error: 'not_found' }, 404)
@@ -169,8 +159,7 @@ function buildImageModifiers(
 
   if (scaledWidth && scaledHeight) {
     modifiers.resize = `${scaledWidth}x${scaledHeight}`
-  }
-  else {
+  } else {
     if (scaledWidth) {
       modifiers.w = String(scaledWidth)
     }
@@ -194,8 +183,7 @@ function buildImageModifiers(
     if (rawFormat === 'auto') {
       modifiers.format = detectAutoFormat(acceptHeader)
       varyAccept = true
-    }
-    else {
+    } else {
       modifiers.format = rawFormat
     }
   }
@@ -293,9 +281,7 @@ function contentType(filePath: string): string {
   }
 }
 
-function toResponseBody(
-  data: string | Uint8Array,
-): string | Uint8Array<ArrayBuffer> {
+function toResponseBody(data: string | Uint8Array): string | Uint8Array<ArrayBuffer> {
   if (typeof data === 'string') {
     return data
   }

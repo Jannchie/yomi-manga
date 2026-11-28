@@ -20,8 +20,7 @@ export function parseTags(raw: string | null): string[] | null {
       .map(tag => tag.trim())
       .filter(Boolean)
     return tags.length > 0 ? tags : null
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -43,10 +42,7 @@ export function normalizeRating(value: unknown): number | null | undefined {
   return rounded
 }
 
-export function buildMangaWhere(
-  type: string | null,
-  search: string | null,
-): SQL | undefined {
+export function buildMangaWhere(type: string | null, search: string | null): SQL | undefined {
   const conditions: SQL[] = []
   if (type) {
     conditions.push(eq(mangaMeta.type, type))

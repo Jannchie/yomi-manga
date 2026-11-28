@@ -20,7 +20,7 @@ const options = computed<UiSelectOption<Locale>[]>(() => [
 
 const value = computed<Locale>({
   get: () => (isLocale(locale.value) ? locale.value : 'en'),
-  set: (next) => {
+  set: next => {
     locale.value = next
   },
 })

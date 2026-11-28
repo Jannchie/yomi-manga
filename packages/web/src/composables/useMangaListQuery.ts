@@ -18,7 +18,7 @@ export function useMangaListQuery() {
   const searchQuery = computed(() => parseQueryString(route.query.q))
   const searchInput = ref(searchQuery.value ?? '')
 
-  watch(searchQuery, (value) => {
+  watch(searchQuery, value => {
     if ((value ?? '') !== searchInput.value) {
       searchInput.value = value ?? ''
     }
@@ -83,8 +83,7 @@ function buildNextQuery(query: LocationQuery, patch: MangaListQueryPatch): Locat
   for (const [key, value] of Object.entries(patch)) {
     if (value) {
       nextQuery[key] = value
-    }
-    else {
+    } else {
       delete nextQuery[key]
     }
   }

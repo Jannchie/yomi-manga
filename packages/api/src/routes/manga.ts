@@ -11,7 +11,7 @@ type JsonRecord = Record<string, unknown>
 
 export const mangaRoutes = new Hono()
 
-mangaRoutes.get('/manga', (c) => {
+mangaRoutes.get('/manga', c => {
   const pageParam = c.req.query('page')
   const pageSizeParam = c.req.query('pageSize')
   const typeParam = c.req.query('type')
@@ -30,15 +30,14 @@ mangaRoutes.get('/manga', (c) => {
     return c.json({ error: 'invalid_page_size' }, 400)
   }
 
-  const totalRow = (whereClause
-    ? db
-        .select({ count: sql<number>`count(*)` })
-        .from(mangaMeta)
-        .where(whereClause)
-    : db
-        .select({ count: sql<number>`count(*)` })
-        .from(mangaMeta))
-    .all()[0]
+  const totalRow = (
+    whereClause
+      ? db
+          .select({ count: sql<number>`count(*)` })
+          .from(mangaMeta)
+          .where(whereClause)
+      : db.select({ count: sql<number>`count(*)` }).from(mangaMeta)
+  ).all()[0]
   const total = totalRow?.count ?? 0
 
   const baseMetaQuery = db
@@ -50,11 +49,7 @@ mangaRoutes.get('/manga', (c) => {
       rating: mangaMeta.rating,
     })
     .from(mangaMeta)
-    .orderBy(
-      sql`${mangaMeta.publishedAt} IS NULL`,
-      desc(mangaMeta.publishedAt),
-      desc(mangaMeta.id),
-    )
+    .orderBy(sql`${mangaMeta.publishedAt} IS NULL`, desc(mangaMeta.publishedAt), desc(mangaMeta.id))
   const metaRows = (whereClause ? baseMetaQuery.where(whereClause) : baseMetaQuery)
     .limit(pageSize)
     .offset((page - 1) * pageSize)
@@ -67,21 +62,17 @@ mangaRoutes.get('/manga', (c) => {
   }>
 
   const mangaIds = metaRows.map(row => row.id)
-  const coverRows = mangaIds.length > 0
-    ? (db
-        .select({
-          mangaId: mangaData.mangaId,
-          path: mangaData.path,
-        })
-        .from(mangaData)
-        .where(
-          and(
-            inArray(mangaData.mangaId, mangaIds),
-            eq(mangaData.pageIndex, 0),
-          ),
-        )
-        .all() as Array<{ mangaId: number, path: string }>)
-    : []
+  const coverRows =
+    mangaIds.length > 0
+      ? (db
+          .select({
+            mangaId: mangaData.mangaId,
+            path: mangaData.path,
+          })
+          .from(mangaData)
+          .where(and(inArray(mangaData.mangaId, mangaIds), eq(mangaData.pageIndex, 0)))
+          .all() as Array<{ mangaId: number; path: string }>)
+      : []
 
   const coverMap = new Map(coverRows.map(row => [row.mangaId, row.path]))
   const data = metaRows.map(row => ({
@@ -105,10 +96,9 @@ mangaRoutes.get('/manga', (c) => {
 })
 
 mangaRoutes.get('/manga/types', () => {
-  const rows = db
-    .select({ type: mangaMeta.type })
-    .from(mangaMeta)
-    .all() as Array<{ type: string | null }>
+  const rows = db.select({ type: mangaMeta.type }).from(mangaMeta).all() as Array<{
+    type: string | null
+  }>
 
   const types = new Set<string>()
   for (const row of rows) {
@@ -123,7 +113,7 @@ mangaRoutes.get('/manga/types', () => {
   return Response.json({ data })
 })
 
-mangaRoutes.post('/manga', async (c) => {
+mangaRoutes.post('/manga', async c => {
   const payload = await readJsonObject(c)
   if (!payload) {
     return c.json({ error: 'invalid_payload' }, 400)
@@ -149,14 +139,11 @@ mangaRoutes.post('/manga', async (c) => {
     return c.json({ error: 'slug_exists' }, 409)
   }
 
-  const result = db
-    .insert(mangaMeta)
-    .values({ slug: normalizedSlug, title })
-    .run()
+  const result = db.insert(mangaMeta).values({ slug: normalizedSlug, title }).run()
   return c.json({ id: Number(result.lastInsertRowid) })
 })
 
-mangaRoutes.get('/manga/:id', (c) => {
+mangaRoutes.get('/manga/:id', c => {
   const mangaId = parseMangaId(c.req.param('id'))
   if (mangaId === null) {
     return c.json({ error: 'invalid_manga_id' }, 400)
@@ -186,7 +173,7 @@ mangaRoutes.get('/manga/:id', (c) => {
   })
 })
 
-mangaRoutes.post('/manga/:id/rating', async (c) => {
+mangaRoutes.post('/manga/:id/rating', async c => {
   const mangaId = parseMangaId(c.req.param('id'))
   if (mangaId === null) {
     return c.json({ error: 'invalid_manga_id' }, 400)
@@ -211,15 +198,12 @@ mangaRoutes.post('/manga/:id/rating', async (c) => {
     return c.json({ error: 'not_found' }, 404)
   }
 
-  db.update(mangaMeta)
-    .set({ rating: normalizedRating })
-    .where(eq(mangaMeta.id, mangaId))
-    .run()
+  db.update(mangaMeta).set({ rating: normalizedRating }).where(eq(mangaMeta.id, mangaId)).run()
 
   return c.json({ rating: normalizedRating })
 })
 
-mangaRoutes.get('/manga/:id/pages', (c) => {
+mangaRoutes.get('/manga/:id/pages', c => {
   const mangaId = parseMangaId(c.req.param('id'))
   if (mangaId === null) {
     return c.json({ error: 'invalid_manga_id' }, 400)
@@ -235,7 +219,7 @@ mangaRoutes.get('/manga/:id/pages', (c) => {
   return c.json({ data })
 })
 
-mangaRoutes.post('/manga/:id/pages', async (c) => {
+mangaRoutes.post('/manga/:id/pages', async c => {
   const mangaId = parseMangaId(c.req.param('id'))
   if (mangaId === null) {
     return c.json({ error: 'invalid_manga_id' }, 400)
@@ -249,20 +233,17 @@ mangaRoutes.post('/manga/:id/pages', async (c) => {
   const pageIndex = payload.pageIndex
   const pagePath = readNonEmptyString(payload.path)
 
-  if (
-    typeof pageIndex !== 'number'
-    || !Number.isInteger(pageIndex)
-    || pageIndex < 0
-    || !pagePath
-  ) {
+  if (typeof pageIndex !== 'number' || !Number.isInteger(pageIndex) || pageIndex < 0 || !pagePath) {
     return c.json({ error: 'invalid_payload' }, 400)
   }
 
-  db.insert(mangaData).values({
-    mangaId,
-    pageIndex,
-    path: pagePath,
-  }).run()
+  db.insert(mangaData)
+    .values({
+      mangaId,
+      pageIndex,
+      path: pagePath,
+    })
+    .run()
 
   return c.json({ ok: true })
 })
@@ -278,7 +259,7 @@ function parseMangaId(value: string): number | null {
 
 async function readJsonObject(c: Context): Promise<JsonRecord | null> {
   const payload = await c.req.json().catch(() => null)
-  return payload && typeof payload === 'object' ? payload as JsonRecord : null
+  return payload && typeof payload === 'object' ? (payload as JsonRecord) : null
 }
 
 function readNonEmptyString(value: unknown): string | null {

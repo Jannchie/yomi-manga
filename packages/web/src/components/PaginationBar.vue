@@ -50,15 +50,13 @@ const items = computed<PaginationItem[]>(() => {
   const list: PaginationItem[] = [1]
   if (showLeftDots) {
     list.push('ellipsis-left')
-  }
-  else {
+  } else {
     list.push(...range(2, leftSibling - 1))
   }
   list.push(...range(leftSibling, rightSibling))
   if (showRightDots) {
     list.push('ellipsis-right')
-  }
-  else {
+  } else {
     list.push(...range(rightSibling + 1, totalPages - 1))
   }
   list.push(totalPages)
@@ -100,10 +98,7 @@ function submitJump(): void {
 </script>
 
 <template>
-  <nav
-    class="pagination"
-    :aria-label="t('pagination.label')"
-  >
+  <nav class="pagination" :aria-label="t('pagination.label')">
     <div class="pagination__pages">
       <button
         type="button"
@@ -116,15 +111,10 @@ function submitJump(): void {
         <JIcon :icon="IconChevronLeft" />
       </button>
 
-      <template
-        v-for="item in items"
-        :key="item"
-      >
-        <span
-          v-if="typeof item !== 'number'"
-          class="pagination__ellipsis"
-          aria-hidden="true"
-        >…</span>
+      <template v-for="item in items" :key="item">
+        <span v-if="typeof item !== 'number'" class="pagination__ellipsis" aria-hidden="true"
+          >…</span
+        >
         <button
           v-else
           type="button"
@@ -151,11 +141,7 @@ function submitJump(): void {
       </button>
     </div>
 
-    <form
-      v-if="showJump"
-      class="pagination__jump"
-      @submit.prevent="submitJump"
-    >
+    <form v-if="showJump" class="pagination__jump" @submit.prevent="submitJump">
       <label class="pagination__jump-label">
         <span>{{ t('pagination.jump') }}</span>
         <input
@@ -167,7 +153,7 @@ function submitJump(): void {
           :placeholder="String(current)"
           :disabled="isDisabled"
           :aria-label="t('pagination.jumpLabel', { total })"
-        >
+        />
         <span class="tabular">/ {{ total }}</span>
       </label>
     </form>

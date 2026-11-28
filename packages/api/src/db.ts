@@ -30,7 +30,7 @@ sqlite.exec(`
   );
 `)
 
-const metaColumns = sqlite.prepare('PRAGMA table_info(\'manga_meta\')').all() as Array<{
+const metaColumns = sqlite.prepare("PRAGMA table_info('manga_meta')").all() as Array<{
   name: string
 }>
 const metaColumnNames = new Set(metaColumns.map(column => column.name))
@@ -61,7 +61,7 @@ if (!metaColumnNames.has('rating')) {
 
 sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS manga_meta_slug_idx ON manga_meta (slug)')
 
-const dataColumns = sqlite.prepare('PRAGMA table_info(\'manga_data\')').all() as Array<{
+const dataColumns = sqlite.prepare("PRAGMA table_info('manga_data')").all() as Array<{
   name: string
 }>
 const dataColumnNames = new Set(dataColumns.map(column => column.name))

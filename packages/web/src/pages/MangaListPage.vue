@@ -18,7 +18,8 @@ import { detectTextLang } from '../lib/text'
 type ErrorState = { message: string } | { key: 'loadManga' }
 
 const { t, te, locale } = useI18n()
-const { page, searchInput, searchQuery, selectedType, setPage, setSearch, setType } = useMangaListQuery()
+const { page, searchInput, searchQuery, selectedType, setPage, setSearch, setType } =
+  useMangaListQuery()
 const pageSize = 12
 const placeholderItems = Array.from({ length: pageSize }, (_, index) => index)
 const items = ref<MangaListItem[]>([])
@@ -75,11 +76,9 @@ async function load(): Promise<void> {
     if (page.value > response.totalPages) {
       setPage(Math.max(1, response.totalPages))
     }
-  }
-  catch (error_) {
+  } catch (error_) {
     error.value = error_ instanceof Error ? { message: error_.message } : { key: 'loadManga' }
-  }
-  finally {
+  } finally {
     loading.value = false
     hasLoaded.value = true
   }
@@ -88,8 +87,7 @@ async function load(): Promise<void> {
 async function loadTypes(): Promise<void> {
   try {
     types.value = await fetchMangaTypes()
-  }
-  catch {
+  } catch {
     types.value = []
   }
 }
@@ -109,9 +107,13 @@ const commitSearch = useDebounceFn(() => {
   setSearch(nextSearch)
 }, 300)
 
-watch([page, selectedType, searchQuery], () => {
-  void load()
-}, { immediate: true })
+watch(
+  [page, selectedType, searchQuery],
+  () => {
+    void load()
+  },
+  { immediate: true },
+)
 
 watch(page, (value, previous) => {
   if (value !== previous) {
@@ -128,12 +130,14 @@ watch(searchInput, () => {
 })
 
 function isTypingTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement
-    && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  )
 }
 
 // "/" focuses search; ← / → flip pages when nothing else wants the keys.
-onKeyStroke(['/', 'ArrowLeft', 'ArrowRight'], (event) => {
+onKeyStroke(['/', 'ArrowLeft', 'ArrowRight'], event => {
   if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) {
     return
   }
@@ -189,19 +193,12 @@ function normalizeSearch(value: string): string | null {
           <h1 :lang="detectTextLang(heading)">
             {{ heading }}
           </h1>
-          <p
-            class="library__count tabular"
-            :class="{ 'is-pending': loading && !hasLoaded }"
-          >
+          <p class="library__count tabular" :class="{ 'is-pending': loading && !hasLoaded }">
             {{ t('list.count', { count: total.toLocaleString(locale) }, total) }}
           </p>
         </div>
         <label class="field library__search">
-          <JIcon
-            :icon="IconSearch"
-            :size="16"
-            class="library__search-icon"
-          />
+          <JIcon :icon="IconSearch" :size="16" class="library__search-icon" />
           <input
             ref="searchField"
             v-model="searchInput"
@@ -210,7 +207,7 @@ function normalizeSearch(value: string): string | null {
             :placeholder="t('list.searchPlaceholder')"
             :aria-label="t('list.searchLabel')"
             @keydown.esc="clearSearch"
-          >
+          />
           <button
             v-if="searchInput"
             type="button"
@@ -218,24 +215,13 @@ function normalizeSearch(value: string): string | null {
             :aria-label="t('list.clearSearch')"
             @click="clearSearch"
           >
-            <JIcon
-              :icon="IconX"
-              :size="14"
-            />
+            <JIcon :icon="IconX" :size="14" />
           </button>
-          <kbd
-            v-else
-            class="library__search-kbd"
-            aria-hidden="true"
-          >/</kbd>
+          <kbd v-else class="library__search-kbd" aria-hidden="true">/</kbd>
         </label>
       </div>
 
-      <div
-        class="category-rail"
-        role="toolbar"
-        :aria-label="t('common.category')"
-      >
+      <div class="category-rail" role="toolbar" :aria-label="t('common.category')">
         <button
           v-for="option in categoryOptions"
           :key="option.value ?? '__all'"
@@ -249,32 +235,16 @@ function normalizeSearch(value: string): string | null {
       </div>
     </section>
 
-    <div
-      v-if="errorMessage"
-      class="notice notice--error"
-      role="alert"
-    >
+    <div v-if="errorMessage" class="notice notice--error" role="alert">
       <JIcon :icon="IconAlertCircle" />
       <span>{{ errorMessage }}</span>
-      <button
-        type="button"
-        class="btn"
-        @click="load"
-      >
+      <button type="button" class="btn" @click="load">
         {{ t('common.retry') }}
       </button>
     </div>
 
-    <div
-      v-else-if="loading && items.length === 0"
-      class="manga-grid"
-      aria-hidden="true"
-    >
-      <div
-        v-for="index in placeholderItems"
-        :key="index"
-        class="manga-card"
-      >
+    <div v-else-if="loading && items.length === 0" class="manga-grid" aria-hidden="true">
+      <div v-for="index in placeholderItems" :key="index" class="manga-card">
         <div class="manga-card__cover skeleton" />
         <div class="manga-card__meta skeleton-lines">
           <span class="skeleton skeleton-line" />
@@ -283,37 +253,25 @@ function normalizeSearch(value: string): string | null {
       </div>
     </div>
 
-    <div
-      v-else-if="items.length === 0"
-      class="notice notice--empty"
-    >
-      <JIcon
-        :icon="IconBooks"
-        :size="28"
-      />
+    <div v-else-if="items.length === 0" class="notice notice--empty">
+      <JIcon :icon="IconBooks" :size="28" />
       <p>{{ searchQuery ? t('list.noResults') : t('list.empty') }}</p>
       <button
         v-if="searchQuery || selectedType"
         type="button"
         class="btn"
-        @click="searchInput = ''; setType(null); setSearch(null)"
+        @click="
+          searchInput = '';
+          setType(null);
+          setSearch(null)
+        "
       >
         {{ t('list.resetFilters') }}
       </button>
     </div>
 
-    <div
-      v-else
-      class="manga-grid"
-      :class="{ 'is-refreshing': loading }"
-      :aria-busy="loading"
-    >
-      <RouterLink
-        v-for="item in items"
-        :key="item.id"
-        :to="`/manga/${item.id}`"
-        class="manga-card"
-      >
+    <div v-else class="manga-grid" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
+      <RouterLink v-for="item in items" :key="item.id" :to="`/manga/${item.id}`" class="manga-card">
         <div class="manga-card__cover">
           <div
             v-if="item.coverPath && !loadedCovers[item.id]"
@@ -330,11 +288,8 @@ function normalizeSearch(value: string): string | null {
             decoding="async"
             @load="markCoverLoaded(item.id)"
             @error="markCoverLoaded(item.id)"
-          >
-          <div
-            v-else
-            class="manga-card__no-cover"
-          >
+          />
+          <div v-else class="manga-card__no-cover">
             <JIcon :icon="IconImageOff" />
             <span>{{ t('list.noCover') }}</span>
           </div>
@@ -343,27 +298,15 @@ function normalizeSearch(value: string): string | null {
             class="manga-card__rating tabular"
             :aria-label="t('rating.value', { value: item.rating })"
           >
-            <JIcon
-              :icon="IconStar"
-              variant="fill"
-              :radius="0"
-              :size="12"
-            />
+            <JIcon :icon="IconStar" variant="fill" :radius="0" :size="12" />
             {{ item.rating }}
           </span>
         </div>
         <div class="manga-card__meta">
-          <p
-            class="manga-card__title"
-            :lang="detectTextLang(item.title)"
-            :title="item.title"
-          >
+          <p class="manga-card__title" :lang="detectTextLang(item.title)" :title="item.title">
             {{ item.title }}
           </p>
-          <p
-            v-if="buildMetaLine(item)"
-            class="manga-card__sub"
-          >
+          <p v-if="buildMetaLine(item)" class="manga-card__sub">
             {{ buildMetaLine(item) }}
           </p>
         </div>
@@ -486,7 +429,13 @@ function normalizeSearch(value: string): string | null {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--gutter),
+    #000 calc(100% - 2rem),
+    transparent
+  );
 }
 
 .category-rail::-webkit-scrollbar {

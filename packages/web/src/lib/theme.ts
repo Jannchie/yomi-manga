@@ -11,8 +11,7 @@ function readStoredTheme(): ThemeMode {
     if (stored === 'light' || stored === 'dark') {
       return stored
     }
-  }
-  catch {
+  } catch {
     // Storage can be unavailable (private mode); fall back to the system theme.
   }
   return 'system'
@@ -20,24 +19,28 @@ function readStoredTheme(): ThemeMode {
 
 export const themeMode = ref<ThemeMode>(readStoredTheme())
 
-watch(themeMode, (mode) => {
-  const root = document.documentElement
-  if (mode === 'system') {
-    delete root.dataset.theme
-  }
-  else {
-    root.dataset.theme = mode
-  }
+/** Keep <html data-theme> and storage in sync with the chosen mode. */
+export function initTheme(): void {
+  watch(
+    themeMode,
+    mode => {
+      const root = document.documentElement
+      if (mode === 'system') {
+        delete root.dataset.theme
+      } else {
+        root.dataset.theme = mode
+      }
 
-  try {
-    if (mode === 'system') {
-      localStorage.removeItem(storageKey)
-    }
-    else {
-      localStorage.setItem(storageKey, mode)
-    }
-  }
-  catch {
-    // Ignore storage failures.
-  }
-}, { immediate: true })
+      try {
+        if (mode === 'system') {
+          localStorage.removeItem(storageKey)
+        } else {
+          localStorage.setItem(storageKey, mode)
+        }
+      } catch {
+        // Ignore storage failures.
+      }
+    },
+    { immediate: true },
+  )
+}

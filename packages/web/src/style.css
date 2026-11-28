@@ -7,8 +7,12 @@
  */
 :root {
   --font-latin: 'IBM Plex Sans';
-  --font-cjk-sc: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC';
-  --font-cjk-ja: 'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Meiryo', 'Yu Gothic UI';
+  --font-cjk-sc:
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC',
+    'Noto Sans CJK SC', 'Source Han Sans SC';
+  --font-cjk-ja:
+    'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP',
+    'Noto Sans CJK JP', 'Meiryo', 'Yu Gothic UI';
   --font-sans: var(--font-latin), var(--font-cjk-sc), var(--font-cjk-ja), system-ui, sans-serif;
   --font-brand: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
 

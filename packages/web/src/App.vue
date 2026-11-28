@@ -12,7 +12,7 @@ const route = useRoute()
 
 watch(
   locale,
-  (value) => {
+  value => {
     if (!isLocale(value)) {
       return
     }
@@ -21,8 +21,7 @@ watch(
 
     try {
       localStorage.setItem(localeStorageKey, value)
-    }
-    catch {
+    } catch {
       // Ignore storage failures (e.g. private mode restrictions).
     }
   },
@@ -32,20 +31,10 @@ watch(
 
 <template>
   <div class="app">
-    <header
-      v-if="!route.meta.immersive"
-      class="site-header"
-    >
+    <header v-if="!route.meta.immersive" class="site-header">
       <div class="site-header__inner">
-        <RouterLink
-          class="brand"
-          to="/"
-          aria-label="Yomi"
-        >
-          <span
-            class="brand__mark"
-            lang="ja"
-          >読み</span>
+        <RouterLink class="brand" to="/" aria-label="Yomi">
+          <span class="brand__mark" lang="ja">読み</span>
           <span class="brand__name">Yomi</span>
         </RouterLink>
         <div class="site-header__actions">

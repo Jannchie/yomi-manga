@@ -12,7 +12,13 @@ import {
   IconLayoutColumns,
 } from '@jannchie/icons'
 import { JIcon } from '@jannchie/icons-vue'
-import { onClickOutside, onKeyStroke, useDebounceFn, useFullscreen, useLocalStorage } from '@vueuse/core'
+import {
+  onClickOutside,
+  onKeyStroke,
+  useDebounceFn,
+  useFullscreen,
+  useLocalStorage,
+} from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -21,7 +27,14 @@ import { Waterfall } from 'vue-wf'
 import StarRating from '../components/StarRating.vue'
 import ThemeSelect from '../components/ThemeSelect.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
-import { buildImageUrl, coverImageSrcSet, coverImageUrl, fetchMangaMeta, fetchMangaPages, updateMangaRating } from '../lib/api'
+import {
+  buildImageUrl,
+  coverImageSrcSet,
+  coverImageUrl,
+  fetchMangaMeta,
+  fetchMangaPages,
+  updateMangaRating,
+} from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
 import { detectTextLang } from '../lib/text'
 
@@ -83,7 +96,9 @@ const errorMessage = computed(() => {
   }
   return t('errors.loadManga')
 })
-const pageCountLabel = computed(() => t('viewer.pageCount', { count: pages.value.length }, pages.value.length))
+const pageCountLabel = computed(() =>
+  t('viewer.pageCount', { count: pages.value.length }, pages.value.length),
+)
 const ratingDisabled = computed(() => loading.value || ratingUpdating.value || error.value !== null)
 const readerWidthOptions = computed<UiSelectOption<ReaderWidth>[]>(() => [
   { value: 'narrow', label: t('viewer.width.narrow') },
@@ -100,7 +115,9 @@ const readerHeight = computed(() => {
   }
   return bottom
 })
-const inReader = computed(() => pages.value.length > 0 && scrollY.value + viewportHeight.value * 0.5 >= readerTop.value)
+const inReader = computed(
+  () => pages.value.length > 0 && scrollY.value + viewportHeight.value * 0.5 >= readerTop.value,
+)
 const currentPageIndex = computed(() => {
   const offsets = pageOffsets.value
   if (offsets.length === 0) {
@@ -113,8 +130,7 @@ const currentPageIndex = computed(() => {
     const mid = Math.ceil((low + high) / 2)
     if ((offsets[mid] ?? 0) <= probe) {
       low = mid
-    }
-    else {
+    } else {
       high = mid - 1
     }
   }
@@ -158,10 +174,7 @@ async function load(): Promise<void> {
   coverLoaded.value = false
 
   try {
-    const [meta, pageData] = await Promise.all([
-      fetchMangaMeta(mangaId),
-      fetchMangaPages(mangaId),
-    ])
+    const [meta, pageData] = await Promise.all([fetchMangaMeta(mangaId), fetchMangaPages(mangaId)])
     mangaTitle.value = meta.title
 
     // Merge stored tags with title-derived tags and deduplicate them.
@@ -173,15 +186,13 @@ async function load(): Promise<void> {
     mangaRating.value = typeof meta.rating === 'number' ? meta.rating : null
     loadedPages.value = {}
     pages.value = pageData
-  }
-  catch (error_) {
+  } catch (error_) {
     error.value = error_ instanceof Error ? { message: error_.message } : { key: 'loadManga' }
     mangaTitle.value = null
     mangaTags.value = null
     mangaType.value = null
     mangaRating.value = null
-  }
-  finally {
+  } finally {
     loading.value = false
   }
 
@@ -193,13 +204,16 @@ async function load(): Promise<void> {
 
 function readScrollY(): number {
   // iOS Safari compatibility: use documentElement.scrollTop as fallback.
-  return Math.max(0, Math.round(
-    window.scrollY
-    || window.pageYOffset
-    || document.documentElement.scrollTop
-    || document.body.scrollTop
-    || 0,
-  ))
+  return Math.max(
+    0,
+    Math.round(
+      window.scrollY ||
+        window.pageYOffset ||
+        document.documentElement.scrollTop ||
+        document.body.scrollTop ||
+        0,
+    ),
+  )
 }
 
 function measure(): void {
@@ -231,12 +245,10 @@ function onScroll(): void {
   // Tuck the bar away while reading downward; bring it back on any upward scroll.
   if (y < 80 || y + window.innerHeight >= document.documentElement.scrollHeight - 4) {
     barHidden.value = false
-  }
-  else if (delta > 6 && inReader.value) {
+  } else if (delta > 6 && inReader.value) {
     barHidden.value = true
     jumpOpen.value = false
-  }
-  else if (delta < -6) {
+  } else if (delta < -6) {
     barHidden.value = false
   }
 
@@ -278,7 +290,7 @@ watch(readerWidth, async () => {
   measure()
 })
 
-watch(jumpOpen, (open) => {
+watch(jumpOpen, open => {
   if (open) {
     jumpValue.value = currentPageIndex.value + 1
   }
@@ -289,11 +301,13 @@ onClickOutside(jumpRoot, () => {
 })
 
 function isTypingTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement
-    && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  )
 }
 
-onKeyStroke(['f', 'Escape'], (event) => {
+onKeyStroke(['f', 'Escape'], event => {
   if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) {
     return
   }
@@ -394,13 +408,16 @@ function goBack(): void {
 
 function onReaderClick(event: MouseEvent): void {
   // A tap on the pages toggles the bar, like most mobile readers.
-  if (event.target instanceof HTMLImageElement || (event.target as HTMLElement).closest?.('.reader__page')) {
+  if (
+    event.target instanceof HTMLImageElement ||
+    (event.target as HTMLElement).closest?.('.reader__page')
+  ) {
     barHidden.value = !barHidden.value
   }
 }
 
 function nextFrame(): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     globalThis.requestAnimationFrame(() => resolve())
   })
 }
@@ -443,7 +460,10 @@ function parseBracketContent(content: string): string[] {
   const tags: string[] = []
 
   // Split on both half-width and full-width slashes first.
-  const slashParts = content.split(/[/／]/).map(part => part.trim()).filter(Boolean)
+  const slashParts = content
+    .split(/[/／]/)
+    .map(part => part.trim())
+    .filter(Boolean)
 
   for (const part of slashParts) {
     const parenMatch = part.match(/\(([^)]+)\)/)
@@ -458,8 +478,7 @@ function parseBracketContent(content: string): string[] {
       if (innerContent) {
         tags.push(innerContent)
       }
-    }
-    else {
+    } else {
       tags.push(part)
     }
   }
@@ -493,26 +512,18 @@ async function updateRating(nextRating: number | null): Promise<void> {
   try {
     const response = await updateMangaRating(mangaId, nextRating)
     mangaRating.value = response.rating
-  }
-  catch {
+  } catch {
     mangaRating.value = previousRating
     ratingError.value = t('rating.updateFailed')
-  }
-  finally {
+  } finally {
     ratingUpdating.value = false
   }
 }
 </script>
 
 <template>
-  <div
-    class="viewer"
-    :class="`is-width-${readerWidth}`"
-  >
-    <header
-      class="reader-bar"
-      :class="{ 'is-hidden': barHidden, 'is-reading': inReader }"
-    >
+  <div class="viewer" :class="`is-width-${readerWidth}`">
+    <header class="reader-bar" :class="{ 'is-hidden': barHidden, 'is-reading': inReader }">
       <div class="reader-bar__inner">
         <button
           type="button"
@@ -524,31 +535,15 @@ async function updateRating(nextRating: number | null): Promise<void> {
           <JIcon :icon="IconArrowLeft" />
         </button>
 
-        <RouterLink
-          v-if="!inReader"
-          class="brand reader-bar__brand"
-          to="/"
-          aria-label="Yomi"
-        >
-          <span
-            class="brand__mark"
-            lang="ja"
-          >読み</span>
+        <RouterLink v-if="!inReader" class="brand reader-bar__brand" to="/" aria-label="Yomi">
+          <span class="brand__mark" lang="ja">読み</span>
         </RouterLink>
-        <p
-          v-else
-          class="reader-bar__title"
-          :lang="titleLang"
-        >
+        <p v-else class="reader-bar__title" :lang="titleLang">
           {{ mangaTitle }}
         </p>
 
         <div class="reader-bar__actions">
-          <div
-            v-if="pages.length > 0"
-            ref="jumpRoot"
-            class="page-jump"
-          >
+          <div v-if="pages.length > 0" ref="jumpRoot" class="page-jump">
             <button
               type="button"
               class="btn btn--ghost page-jump__trigger tabular"
@@ -561,11 +556,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
               <span class="page-jump__total">/ {{ pages.length }}</span>
             </button>
             <Transition name="ui-pop">
-              <form
-                v-if="jumpOpen"
-                class="page-jump__panel"
-                @submit.prevent="submitJump"
-              >
+              <form v-if="jumpOpen" class="page-jump__panel" @submit.prevent="submitJump">
                 <div class="page-jump__head">
                   <span>{{ t('viewer.jumpToPage') }}</span>
                   <span class="tabular page-jump__value">{{ jumpValue }} / {{ pages.length }}</span>
@@ -577,13 +568,12 @@ async function updateRating(nextRating: number | null): Promise<void> {
                   min="1"
                   :max="pages.length"
                   step="1"
-                  :style="{ '--fill': `${pages.length > 1 ? ((jumpValue - 1) / (pages.length - 1)) * 100 : 100}%` }"
+                  :style="{
+                    '--fill': `${pages.length > 1 ? ((jumpValue - 1) / (pages.length - 1)) * 100 : 100}%`,
+                  }"
                   :aria-label="t('viewer.jumpToPage')"
-                >
-                <button
-                  type="submit"
-                  class="btn btn--primary page-jump__go"
-                >
+                />
+                <button type="submit" class="btn btn--primary page-jump__go">
                   {{ t('viewer.go') }}
                 </button>
               </form>
@@ -618,21 +608,11 @@ async function updateRating(nextRating: number | null): Promise<void> {
       />
     </header>
 
-    <section
-      class="detail"
-      :aria-busy="loading"
-    >
-      <div
-        v-if="errorMessage"
-        class="detail__error"
-        role="alert"
-      >
+    <section class="detail" :aria-busy="loading">
+      <div v-if="errorMessage" class="detail__error" role="alert">
         <JIcon :icon="IconAlertCircle" />
         <span>{{ errorMessage }}</span>
-        <RouterLink
-          to="/"
-          class="btn"
-        >
+        <RouterLink to="/" class="btn">
           {{ t('viewer.backToList') }}
         </RouterLink>
       </div>
@@ -652,15 +632,12 @@ async function updateRating(nextRating: number | null): Promise<void> {
             :class="{ 'is-loaded': coverLoaded }"
             @load="coverLoaded = true"
             @error="coverLoaded = true"
-          >
+          />
         </div>
 
         <div class="detail__head">
           <template v-if="loading">
-            <div
-              class="skeleton-lines detail__skeleton"
-              aria-hidden="true"
-            >
+            <div class="skeleton-lines detail__skeleton" aria-hidden="true">
               <span class="skeleton skeleton-line w-24" />
               <span class="skeleton skeleton-line detail__skeleton-title" />
               <span class="skeleton skeleton-line w-1/2" />
@@ -675,10 +652,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
             >
               {{ mangaTypeLabel }}
             </RouterLink>
-            <h1
-              class="detail__title"
-              :lang="titleLang"
-            >
+            <h1 class="detail__title" :lang="titleLang">
               {{ mangaTitle ?? t('common.manga') }}
             </h1>
 
@@ -697,29 +671,16 @@ async function updateRating(nextRating: number | null): Promise<void> {
                     :disabled="ratingDisabled"
                     @change="updateRating"
                   />
-                  <span
-                    v-if="ratingError"
-                    class="detail__rating-error"
-                  >{{ ratingError }}</span>
+                  <span v-if="ratingError" class="detail__rating-error">{{ ratingError }}</span>
                 </dd>
               </div>
             </dl>
           </template>
         </div>
 
-        <div
-          v-if="!loading"
-          class="detail__extra"
-        >
-          <ul
-            v-if="mangaTagsList.length > 0"
-            class="detail__tags"
-            :aria-label="t('common.tags')"
-          >
-            <li
-              v-for="tag in mangaTagsList"
-              :key="tag"
-            >
+        <div v-if="!loading" class="detail__extra">
+          <ul v-if="mangaTagsList.length > 0" class="detail__tags" :aria-label="t('common.tags')">
+            <li v-for="tag in mangaTagsList" :key="tag">
               <RouterLink
                 class="chip chip--soft"
                 :to="{ path: '/', query: { q: tag } }"
@@ -730,15 +691,8 @@ async function updateRating(nextRating: number | null): Promise<void> {
             </li>
           </ul>
 
-          <div
-            v-if="pages.length > 0"
-            class="detail__actions"
-          >
-            <button
-              type="button"
-              class="btn btn--primary detail__read"
-              @click="startReading"
-            >
+          <div v-if="pages.length > 0" class="detail__actions">
+            <button type="button" class="btn btn--primary detail__read" @click="startReading">
               <JIcon :icon="IconBookOpen" />
               {{ t('viewer.startReading') }}
             </button>
@@ -747,10 +701,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
       </template>
     </section>
 
-    <div
-      v-if="!errorMessage && !loading && pages.length === 0"
-      class="reader-empty"
-    >
+    <div v-if="!errorMessage && !loading && pages.length === 0" class="reader-empty">
       {{ t('viewer.empty') }}
     </div>
 
@@ -769,19 +720,9 @@ async function updateRating(nextRating: number | null): Promise<void> {
         :item-padding="{ x: 0, y: 0 }"
         :scroll-element="scrollElement"
       >
-        <div
-          v-for="(page, index) in pages"
-          :key="page.id"
-          class="reader__page"
-        >
-          <div
-            class="relative w-full"
-            :style="{ aspectRatio: pageAspectRatio(page) }"
-          >
-            <div
-              v-if="!loadedPages[page.id]"
-              class="reader__placeholder"
-            >
+        <div v-for="(page, index) in pages" :key="page.id" class="reader__page">
+          <div class="relative w-full" :style="{ aspectRatio: pageAspectRatio(page) }">
+            <div v-if="!loadedPages[page.id]" class="reader__placeholder">
               <span class="tabular">{{ index + 1 }}</span>
             </div>
             <img
@@ -792,7 +733,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
               decoding="async"
               @load="markPageLoaded(page.id)"
               @error="markPageLoaded(page.id)"
-            >
+            />
           </div>
         </div>
       </Waterfall>
@@ -801,26 +742,15 @@ async function updateRating(nextRating: number | null): Promise<void> {
         <p class="reader-end__label">
           {{ t('viewer.finished') }}
         </p>
-        <p
-          class="reader-end__title"
-          :lang="titleLang"
-        >
+        <p class="reader-end__title" :lang="titleLang">
           {{ mangaTitle }}
         </p>
         <div class="reader-end__actions">
-          <button
-            type="button"
-            class="btn"
-            @click="backToTop"
-          >
+          <button type="button" class="btn" @click="backToTop">
             <JIcon :icon="IconArrowUp" />
             {{ t('viewer.backToTop') }}
           </button>
-          <button
-            type="button"
-            class="btn btn--primary"
-            @click="goBack"
-          >
+          <button type="button" class="btn btn--primary" @click="goBack">
             <JIcon :icon="IconArrowLeft" />
             {{ t('viewer.backToList') }}
           </button>
@@ -988,13 +918,21 @@ async function updateRating(nextRating: number | null): Promise<void> {
 .page-jump__range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-hover) var(--fill));
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--fill),
+    var(--surface-hover) var(--fill)
+  );
 }
 
 .page-jump__range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-hover) var(--fill));
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--fill),
+    var(--surface-hover) var(--fill)
+  );
 }
 
 .page-jump__range::-webkit-slider-thumb {
