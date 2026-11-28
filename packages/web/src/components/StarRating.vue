@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { JIcon } from '@jannchie/icons-vue'
+import IconStar from '@jannchie/icons/fill/icons/star'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -41,7 +43,7 @@ const normalizedValue = computed(() => {
 })
 const isInteractive = computed(() => !props.readonly && !props.disabled)
 const stars = computed(() => Array.from({ length: safeMax.value }, (_, index) => index + 1))
-const sizeClass = computed(() => (props.size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'))
+const iconSize = computed(() => (props.size === 'sm' ? 14 : 20))
 const previewValue = computed(() => {
   if (!isInteractive.value || hoverValue.value === null) {
     return normalizedValue.value
@@ -65,14 +67,6 @@ function isFilled(star: number): boolean {
   return previewValue.value !== null && star <= previewValue.value
 }
 
-function starIconClass(star: number): string {
-  if (isFilled(star)) {
-    return 'fill-current text-(--ink)'
-  }
-
-  return 'fill-transparent text-(--muted)'
-}
-
 function setHover(star: number): void {
   if (!isInteractive.value) {
     return
@@ -82,10 +76,6 @@ function setHover(star: number): void {
 }
 
 function clearHover(): void {
-  if (hoverValue.value === null) {
-    return
-  }
-
   hoverValue.value = null
 }
 
@@ -102,58 +92,87 @@ function select(star: number): void {
 
 <template>
   <div
-    class="inline-flex items-center gap-1"
-    :class="isInteractive ? '' : 'opacity-70'"
+    class="star-rating"
+    :class="[`is-${size}`, { 'is-interactive': isInteractive, 'is-hovering': hoverValue !== null, 'is-disabled': disabled }]"
     role="group"
     :aria-label="groupLabel"
     @mouseleave="clearHover"
   >
-    <template v-if="isInteractive">
-      <button
-        v-for="star in stars"
-        :key="star"
-        type="button"
-        class="inline-flex items-center justify-center rounded-sm p-0.5 transition-colors focus-visible:outline focus-visible:outline-(--ink)"
-        :title="t('rating.set', { value: star })"
-        :aria-label="t('rating.set', { value: star })"
-        @mouseenter="setHover(star)"
-        @focus="setHover(star)"
-        @blur="clearHover"
-        @click="select(star)"
-      >
-        <svg
-          :class="[sizeClass, starIconClass(star)]"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-    </template>
-    <template v-else>
-      <span
-        v-for="star in stars"
-        :key="star"
-        class="inline-flex items-center justify-center p-0.5"
-      >
-        <svg
-          :class="[sizeClass, starIconClass(star)]"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </span>
-    </template>
+    <component
+      :is="isInteractive ? 'button' : 'span'"
+      v-for="star in stars"
+      :key="star"
+      :type="isInteractive ? 'button' : undefined"
+      class="star-rating__star"
+      :class="{ 'is-filled': isFilled(star) }"
+      :title="isInteractive ? t('rating.set', { value: star }) : undefined"
+      :aria-label="isInteractive ? t('rating.set', { value: star }) : undefined"
+      :aria-pressed="isInteractive ? normalizedValue === star : undefined"
+      @mouseenter="setHover(star)"
+      @focus="setHover(star)"
+      @blur="clearHover"
+      @click="select(star)"
+    >
+      <JIcon
+        :icon="IconStar"
+        :size="iconSize"
+        :radius="0"
+        :variant="isFilled(star) ? 'fill' : 'outline'"
+      />
+    </component>
   </div>
 </template>
+
+<style scoped>
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+}
+
+.star-rating__star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+}
+
+.star-rating__star.is-filled {
+  color: var(--accent);
+}
+
+.is-md .star-rating__star {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+}
+
+.is-sm {
+  gap: 1px;
+}
+
+.is-interactive .star-rating__star {
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-out),
+    color 120ms ease;
+}
+
+.is-interactive .star-rating__star:hover {
+  transform: scale(1.12);
+}
+
+.is-interactive .star-rating__star:active {
+  transform: scale(0.92);
+}
+
+.is-hovering .star-rating__star.is-filled {
+  color: color-mix(in oklab, var(--accent) 80%, var(--ink));
+}
+
+.is-disabled {
+  opacity: 0.6;
+}
+</style>

@@ -1,5 +1,6 @@
 const messages = {
   common: {
+    retry: '重试',
     all: '全部',
     category: '分类',
     manga: '漫画',
@@ -18,6 +19,12 @@ const messages = {
     TANKOUBON_JAPANESE: '日文单行本',
   },
   list: {
+    heading: '书库',
+    searchHeading: '“{query}”的搜索结果',
+    count: '共 {count} 部',
+    clearSearch: '清除搜索',
+    noResults: '没有找到匹配的作品。',
+    resetFilters: '清除筛选',
     loading: '正在加载漫画...',
     empty: '暂无漫画。',
     noCover: '无封面',
@@ -31,7 +38,20 @@ const messages = {
     empty: '未找到页面。',
     pageAlt: '第 {index} 页',
     pageCount: '{count} 页',
-    pageCountSingle: '{count} 页',
+    length: '篇幅',
+    startReading: '开始阅读',
+    jumpToPage: '跳转到页',
+    go: '跳转',
+    finished: '全文完',
+    backToTop: '回到顶部',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    width: {
+      label: '页面宽度',
+      narrow: '窄',
+      standard: '标准',
+      full: '铺满窗口',
+    },
   },
   rating: {
     label: '评分',
@@ -42,6 +62,9 @@ const messages = {
     updateFailed: '评分更新失败',
   },
   pagination: {
+    goTo: '第 {page} 页',
+    jump: '跳至',
+    jumpLabel: '页码，1 到 {total}',
     label: '分页',
     prev: '上一页',
     next: '下一页',
@@ -54,6 +77,12 @@ const messages = {
     listTitle: 'Yomi 漫画 - 私人漫画库',
     viewerTitle: 'Yomi 漫画 - {title}',
     viewerTitleFallback: 'Yomi 漫画 - 阅读器',
+  },
+  theme: {
+    label: '外观',
+    system: '跟随系统',
+    light: '浅色',
+    dark: '深色',
   },
   locale: {
     label: '语言',

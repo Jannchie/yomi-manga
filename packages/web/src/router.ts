@@ -3,6 +3,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 import MangaListPage from './pages/MangaListPage.vue'
 import MangaViewerPage from './pages/MangaViewerPage.vue'
 
+declare module 'vue-router' {
+  interface RouteMeta {
+    immersive?: boolean
+  }
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -15,6 +21,7 @@ const router = createRouter({
       path: '/manga/:id',
       name: 'manga-viewer',
       component: MangaViewerPage,
+      meta: { immersive: true },
     },
   ],
   scrollBehavior(to, from, savedPosition) {

@@ -1,5 +1,6 @@
 const messages = {
   common: {
+    retry: 'Retry',
     all: 'All',
     category: 'Category',
     manga: 'Manga',
@@ -18,6 +19,12 @@ const messages = {
     TANKOUBON_JAPANESE: 'JP Tanko',
   },
   list: {
+    heading: 'Library',
+    searchHeading: 'Results for “{query}”',
+    count: '{count} title | {count} titles',
+    clearSearch: 'Clear search',
+    noResults: 'Nothing matches this search.',
+    resetFilters: 'Clear filters',
     loading: 'Loading manga...',
     empty: 'No manga yet.',
     noCover: 'No cover',
@@ -30,8 +37,21 @@ const messages = {
     loadingPages: 'Loading pages...',
     empty: 'No pages found.',
     pageAlt: 'Page {index}',
-    pageCount: '{count} pages',
-    pageCountSingle: '{count} page',
+    pageCount: '{count} page | {count} pages',
+    length: 'Length',
+    startReading: 'Start reading',
+    jumpToPage: 'Go to page',
+    go: 'Go',
+    finished: 'The end',
+    backToTop: 'Back to top',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    width: {
+      label: 'Page width',
+      narrow: 'Narrow',
+      standard: 'Standard',
+      full: 'Fit window',
+    },
   },
   rating: {
     label: 'Rating',
@@ -42,6 +62,9 @@ const messages = {
     updateFailed: 'Failed to update rating',
   },
   pagination: {
+    goTo: 'Page {page}',
+    jump: 'Go to',
+    jumpLabel: 'Page number, 1 to {total}',
     label: 'Pagination',
     prev: 'Prev',
     next: 'Next',
@@ -54,6 +77,12 @@ const messages = {
     listTitle: 'Yomi Manga - Manga Library',
     viewerTitle: 'Yomi Manga - {title}',
     viewerTitleFallback: 'Yomi Manga - Manga Reader',
+  },
+  theme: {
+    label: 'Theme',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
   },
   locale: {
     label: 'Language',

@@ -1,5 +1,6 @@
 const messages = {
   common: {
+    retry: '再試行',
     all: 'すべて',
     category: 'カテゴリ',
     manga: '漫画',
@@ -18,6 +19,12 @@ const messages = {
     TANKOUBON_JAPANESE: '日本語単行本',
   },
   list: {
+    heading: 'ライブラリー',
+    searchHeading: '「{query}」の検索結果',
+    count: '{count} 作品',
+    clearSearch: '検索をクリア',
+    noResults: '一致する作品が見つかりません。',
+    resetFilters: '絞り込みを解除',
     loading: '漫画を読み込み中...',
     empty: 'まだ漫画がありません。',
     noCover: '表紙なし',
@@ -31,7 +38,20 @@ const messages = {
     empty: 'ページが見つかりません。',
     pageAlt: '{index} ページ',
     pageCount: '{count} ページ',
-    pageCountSingle: '{count} ページ',
+    length: 'ページ数',
+    startReading: '読み始める',
+    jumpToPage: 'ページへ移動',
+    go: '移動',
+    finished: '終わり',
+    backToTop: 'トップへ戻る',
+    fullscreen: '全画面',
+    exitFullscreen: '全画面を終了',
+    width: {
+      label: 'ページ幅',
+      narrow: '狭い',
+      standard: '標準',
+      full: 'ウィンドウに合わせる',
+    },
   },
   rating: {
     label: '評価',
@@ -42,6 +62,9 @@ const messages = {
     updateFailed: '評価の更新に失敗しました',
   },
   pagination: {
+    goTo: '{page} ページ',
+    jump: '移動',
+    jumpLabel: 'ページ番号（1〜{total}）',
     label: 'ページネーション',
     prev: '前へ',
     next: '次へ',
@@ -54,6 +77,12 @@ const messages = {
     listTitle: 'Yomi Manga - マンガライブラリー',
     viewerTitle: 'Yomi Manga - {title}',
     viewerTitleFallback: 'Yomi Manga - ビューアー',
+  },
+  theme: {
+    label: 'テーマ',
+    system: 'システム',
+    light: 'ライト',
+    dark: 'ダーク',
   },
   locale: {
     label: '言語',
