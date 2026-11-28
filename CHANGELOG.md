@@ -1,3 +1,11 @@
+## v0.3.4
+
+[v0.3.3...v0.3.4](https://github.com/Jannchie/yomi-manga/compare/v0.3.3...v0.3.4)
+
+### :zap: Performance
+
+- **web**: 阅读页默认直接请求原图，只有宽度超过 2400px 的页（跨页、超大扫描）请求 `w=1600&format=webp&q=80`，避免服务器逐页缩放拖慢翻页 - By [Jannchie](mailto:jannchie@gmail.com) in [40ccd9d](https://github.com/Jannchie/yomi-manga/commit/40ccd9d)
+
 ## v0.3.3
 
 [v0.3.2...v0.3.3](https://github.com/Jannchie/yomi-manga/compare/v0.3.2...v0.3.3)
