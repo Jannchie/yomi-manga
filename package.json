@@ -20,9 +20,5 @@
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3"
-    ]
-  }
+  "packageManager": "pnpm@12.23.0"
 }

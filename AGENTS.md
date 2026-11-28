@@ -8,6 +8,8 @@
 
 ## Build, Test, and Development Commands
 
+pnpm is pinned by `packageManager` in `package.json` (run through corepack), so local installs and the Docker build use the same version and the same supply-chain policies from `pnpm-workspace.yaml`.
+
 ```bash
 pnpm dev        # Run API and web in parallel
 pnpm dev:api    # Run API only (tsx watch)

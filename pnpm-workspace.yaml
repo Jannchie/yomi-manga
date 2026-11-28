@@ -1,18 +1,22 @@
+# pnpm itself is pinned by packageManager in package.json, so local installs and the
+# Docker build run the same version under the same policies.
 shellEmulator: true
 
 trustPolicy: no-downgrade
 
-# Our own packages are trusted as soon as they are published.
+# Only install versions published at least a day ago; our own packages are exempt.
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@jannchie/*'
 
 overrides:
   # ipx only references unstorage in its type declarations; the API uses ipxFSStorage, so
-  # unstorage (and its chokidar file watcher) is never loaded at runtime.
+  # unstorage is never loaded at runtime. Dropping it also drops chokidar 4.0.3, which
+  # fails trustPolicy (published without provenance after earlier versions had it).
   ipx>unstorage: '-'
 
-# Which dependencies may run install scripts (pnpm 11+; older pnpm reads
-# onlyBuiltDependencies in package.json). Only better-sqlite3 needs its native build.
+# Packages with install scripts must be listed: true runs the script, false skips it.
+# Unlisted ones fail the install. Only better-sqlite3 needs its native build.
 allowBuilds:
   better-sqlite3: true
   '@parcel/watcher': false
@@ -21,7 +25,3 @@ allowBuilds:
 
 packages:
   - 'packages/*'
-
-pnpm:
-  shellEmulator: true
-  trustPolicy: no-downgrade
