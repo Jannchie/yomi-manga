@@ -40,6 +40,7 @@ import {
 import { resolveCategoryLabel } from '../lib/categories'
 import { isPlainKey, markImageLoaded } from '../lib/dom'
 import { detectTextLang } from '../lib/text'
+import { usePagePreloader } from '../composables/usePagePreloader'
 
 type ErrorState = { message: string } | { key: 'invalidMangaId' | 'loadManga' }
 type ReaderWidth = 'narrow' | 'standard' | 'full'
@@ -90,6 +91,10 @@ let programmaticTimer: ReturnType<typeof setTimeout> | undefined
 const waterfallItems = computed(() =>
   pages.value.map(page => ({ width: getPageRatio(page), height: 1 })),
 )
+// Reader page URLs stay exactly /image?path=…: the server rewrites and prefetches by them.
+const pageUrls = computed(() => pages.value.map(page => buildImageUrl(page.path)))
+// Network order is decided here, not by what the virtual list happens to render.
+const { ready: readyPages } = usePagePreloader(pageUrls, currentPageIndex)
 const mangaTypeLabel = computed(() => {
   const trimmed = mangaType.value?.trim()
   return trimmed ? resolveCategoryLabel(trimmed, t, te) : null
@@ -167,6 +172,7 @@ async function load(): Promise<void> {
 
     mangaType.value = meta.type
     mangaRating.value = typeof meta.rating === 'number' ? meta.rating : null
+    currentPageIndex.value = 0
     pages.value = pageData
   } catch (error_) {
     error.value = error_ instanceof Error ? { message: error_.message } : { key: 'loadManga' }
@@ -730,10 +736,10 @@ async function updateRating(nextRating: number | null): Promise<void> {
               <span class="tabular">{{ index + 1 }}</span>
             </div>
             <img
-              :src="buildImageUrl(page.path)"
+              v-if="readyPages.has(index)"
+              :src="pageUrls[index]"
               :alt="t('viewer.pageAlt', { index: index + 1 })"
               class="manga-image reader__img"
-              loading="lazy"
               decoding="async"
               @load="markImageLoaded"
               @error="markImageLoaded"
