@@ -43,6 +43,12 @@ pnpm sync       # Run API sync script
 - The API uses a local SQLite database at `packages/api/data.db`; treat it as local state unless you intend to update shared data.
 - Media root can be configured via `MANGA_ROOT`; `IMAGE_MAX_AGE` controls cache headers.
 
+## Releases
+
+- Bump the version in all three `package.json` files, add the `CHANGELOG.md` entry, commit as `version: vX.Y.Z`, tag `vX.Y.Z` and push the tag.
+- The tag triggers `.github/workflows/docker.yml`, which publishes `ghcr.io/jannchie/yomi-manga:X.Y.Z` and `:latest` (linux/amd64).
+- Deploy by pointing the server's compose file at the new tag, then `docker compose pull yomi && docker compose up -d yomi`.
+
 ## Changelog
 
 Changelogs are maintained in `CHANGELOG.md` using Keep a Changelog format. Update it with each release, following semantic versioning. You must use Chinese.

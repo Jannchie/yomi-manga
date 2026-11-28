@@ -1,6 +1,6 @@
 services:
   app:
-    image: jannchie/yomi:latest
+    image: ghcr.io/jannchie/yomi-manga:latest
     container_name: yomi
     restart: unless-stopped
     ports:
