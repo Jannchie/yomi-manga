@@ -24,6 +24,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Waterfall } from 'vue-wf'
 
+import AppHeader from '../components/AppHeader.vue'
 import StarRating from '../components/StarRating.vue'
 import ThemeSelect from '../components/ThemeSelect.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
@@ -525,90 +526,82 @@ async function updateRating(nextRating: number | null): Promise<void> {
 
 <template>
   <div class="viewer" :class="`is-width-${readerWidth}`">
-    <header class="reader-bar" :class="{ 'is-hidden': barHidden, 'is-reading': inReader }">
-      <div class="reader-bar__inner">
-        <button
-          type="button"
-          class="btn btn--ghost btn--icon"
-          :aria-label="t('viewer.backToList')"
-          :title="t('viewer.backToList')"
-          @click="goBack"
-        >
-          <JIcon :icon="IconArrowLeft" />
-        </button>
-
-        <RouterLink v-if="!inReader" class="brand reader-bar__brand" to="/" aria-label="Yomi">
-          <span class="brand__mark" lang="ja">読み</span>
-        </RouterLink>
-        <p v-else class="reader-bar__title" :lang="titleLang">
+    <AppHeader
+      class="reader-bar"
+      :class="{ 'is-reading': inReader }"
+      :hidden="barHidden"
+      :brand-label="t('viewer.backToList')"
+      :on-brand="goBack"
+    >
+      <template v-if="inReader" #crumb>
+        <p class="reader-bar__title" :lang="titleLang" :title="mangaTitle ?? undefined">
           {{ mangaTitle }}
         </p>
-
-        <div class="reader-bar__actions">
-          <div v-if="pages.length > 0" ref="jumpRoot" class="page-jump">
-            <button
-              type="button"
-              class="btn btn--ghost page-jump__trigger tabular"
-              :aria-expanded="jumpOpen"
-              :aria-label="t('viewer.jumpToPage')"
-              :title="t('viewer.jumpToPage')"
-              @click="jumpOpen = !jumpOpen"
-            >
-              <span class="page-jump__current">{{ currentPageIndex + 1 }}</span>
-              <span class="page-jump__total">/ {{ pages.length }}</span>
-            </button>
-            <Transition name="ui-pop">
-              <form v-if="jumpOpen" class="page-jump__panel" @submit.prevent="submitJump">
-                <div class="page-jump__head">
-                  <span>{{ t('viewer.jumpToPage') }}</span>
-                  <span class="tabular page-jump__value">{{ jumpValue }} / {{ pages.length }}</span>
-                </div>
-                <input
-                  v-model.number="jumpValue"
-                  type="range"
-                  class="page-jump__range"
-                  min="1"
-                  :max="pages.length"
-                  step="1"
-                  :style="{
-                    '--fill': `${pages.length > 1 ? ((jumpValue - 1) / (pages.length - 1)) * 100 : 100}%`,
-                  }"
-                  :aria-label="t('viewer.jumpToPage')"
-                />
-                <button type="submit" class="btn btn--primary page-jump__go">
-                  {{ t('viewer.go') }}
-                </button>
-              </form>
-            </Transition>
-          </div>
-
-          <UiSelect
-            v-model="readerWidth"
-            class="reader-bar__width"
-            :options="readerWidthOptions"
-            :label="t('viewer.width.label')"
-            :icon="IconLayoutColumns"
-            icon-only
-          />
-          <ThemeSelect />
+      </template>
+      <template #actions>
+        <div v-if="pages.length > 0" ref="jumpRoot" class="page-jump">
           <button
-            v-if="fullscreenSupported"
             type="button"
-            class="btn btn--ghost btn--icon reader-bar__fullscreen"
-            :aria-label="isFullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')"
-            :title="`${isFullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')} (F)`"
-            @click="toggleFullscreen"
+            class="btn btn--ghost page-jump__trigger tabular"
+            :aria-expanded="jumpOpen"
+            :aria-label="t('viewer.jumpToPage')"
+            :title="t('viewer.jumpToPage')"
+            @click="jumpOpen = !jumpOpen"
           >
-            <JIcon :icon="isFullscreen ? IconFullscreenExit : IconFullscreen" />
+            <span class="page-jump__current">{{ currentPageIndex + 1 }}</span>
+            <span class="page-jump__total">/ {{ pages.length }}</span>
           </button>
+          <Transition name="ui-pop">
+            <form v-if="jumpOpen" class="page-jump__panel" @submit.prevent="submitJump">
+              <div class="page-jump__head">
+                <span>{{ t('viewer.jumpToPage') }}</span>
+                <span class="tabular page-jump__value">{{ jumpValue }} / {{ pages.length }}</span>
+              </div>
+              <input
+                v-model.number="jumpValue"
+                type="range"
+                class="page-jump__range"
+                min="1"
+                :max="pages.length"
+                step="1"
+                :style="{
+                  '--fill': `${pages.length > 1 ? ((jumpValue - 1) / (pages.length - 1)) * 100 : 100}%`,
+                }"
+                :aria-label="t('viewer.jumpToPage')"
+              />
+              <button type="submit" class="btn btn--primary page-jump__go">
+                {{ t('viewer.go') }}
+              </button>
+            </form>
+          </Transition>
         </div>
-      </div>
+
+        <UiSelect
+          v-model="readerWidth"
+          class="reader-bar__width"
+          :options="readerWidthOptions"
+          :label="t('viewer.width.label')"
+          :icon="IconLayoutColumns"
+          icon-only
+        />
+        <button
+          v-if="fullscreenSupported"
+          type="button"
+          class="btn btn--ghost btn--icon reader-bar__fullscreen"
+          :aria-label="isFullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')"
+          :title="`${isFullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')} (F)`"
+          @click="toggleFullscreen"
+        >
+          <JIcon :icon="isFullscreen ? IconFullscreenExit : IconFullscreen" />
+        </button>
+        <ThemeSelect />
+      </template>
       <div
         class="reader-bar__progress"
         :style="{ transform: `scaleX(${progress})` }"
         aria-hidden="true"
       />
-    </header>
+    </AppHeader>
 
     <section class="detail" :aria-busy="loading">
       <div v-if="errorMessage" class="detail__error" role="alert">
@@ -784,54 +777,13 @@ async function updateRating(nextRating: number | null): Promise<void> {
 }
 
 /* ---------- Reader bar ---------- */
-.reader-bar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  border-bottom: 1px solid var(--border);
-  transition: transform 260ms var(--ease-out);
-}
-
-/* The blur lives on a pseudo-element: a backdrop-filter on the bar itself stops Chromium from painting popovers that overflow it. */
-.reader-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--scrim);
-  backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-}
-
-.reader-bar.is-hidden {
-  transform: translateY(calc(-100% - 1px));
-}
-
-.reader-bar__inner {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: calc(var(--column) + 2 * var(--icon-inset));
-  height: var(--header-h);
-  margin: 0 auto;
-}
-
 .reader-bar__title {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   color: var(--ink);
   font-size: 0.875rem;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.reader-bar__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  margin-left: auto;
 }
 
 .reader-bar__progress {
@@ -865,7 +817,8 @@ async function updateRating(nextRating: number | null): Promise<void> {
 
 .page-jump__trigger {
   gap: 0.2rem;
-  padding: 0 0.6rem;
+  /* Same 9px side inset as the icon buttons, so every item in the cluster is 20px apart. */
+  padding: 0 var(--icon-inset);
 }
 
 .page-jump__current {
