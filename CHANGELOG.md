@@ -1,3 +1,11 @@
+## v0.3.2
+
+[v0.3.1...v0.3.2](https://github.com/Jannchie/yomi-manga/compare/v0.3.1...v0.3.2)
+
+### :package: Build
+
+- 在 pnpm-workspace.yaml 中用 allowBuilds 声明只允许 better-sqlite3 运行构建脚本，修复新版 pnpm 下 Docker 镜像构建失败 - By [Jannchie](mailto:jannchie@gmail.com) in [06490ab](https://github.com/Jannchie/yomi-manga/commit/06490ab)
+
 ## v0.3.1
 
 [v0.3.0...v0.3.1](https://github.com/Jannchie/yomi-manga/compare/v0.3.0...v0.3.1)
