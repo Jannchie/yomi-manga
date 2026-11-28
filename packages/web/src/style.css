@@ -21,6 +21,11 @@
   --radius-lg: 14px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --header-h: 3.5rem;
+  /* Layout grid: every page aligns its content to the same gutter and max width. */
+  --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --content-max: 96rem;
+  /* Icon buttons are 36px around an 18px glyph; offset by this to align the glyph, not the hit area. */
+  --icon-inset: 9px;
 
   --bg: #f6f5f1;
   --bg-elevated: #fdfcfa;
@@ -136,6 +141,11 @@ body {
 :lang(ja) body,
 body:lang(ja) {
   line-break: strict;
+}
+
+/* Break Japanese at phrase boundaries instead of between any two characters. */
+:lang(ja) {
+  word-break: auto-phrase;
 }
 
 a {

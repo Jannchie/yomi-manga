@@ -71,6 +71,7 @@ const jumpValue = ref(1)
 const { isFullscreen, isSupported: fullscreenSupported, toggle: toggleFullscreen } = useFullscreen()
 
 const HASH_PREFIX = '#y='
+const READER_BAR_HEIGHT = 56
 let isActive = true
 let lastScrollY = 0
 
@@ -115,8 +116,9 @@ const readerHeight = computed(() => {
   }
   return bottom
 })
+/** The pages have scrolled up under the bar: show the title there instead of the brand. */
 const inReader = computed(
-  () => pages.value.length > 0 && scrollY.value + viewportHeight.value * 0.5 >= readerTop.value,
+  () => pages.value.length > 0 && scrollY.value + READER_BAR_HEIGHT >= readerTop.value,
 )
 const currentPageIndex = computed(() => {
   const offsets = pageOffsets.value
@@ -617,7 +619,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
         </RouterLink>
       </div>
 
-      <template v-else>
+      <div v-else class="detail__grid">
         <div class="detail__cover">
           <div
             v-if="loading || (coverPath && !coverLoaded)"
@@ -655,28 +657,24 @@ async function updateRating(nextRating: number | null): Promise<void> {
             <h1 class="detail__title" :lang="titleLang">
               {{ mangaTitle ?? t('common.manga') }}
             </h1>
-
-            <dl class="detail__facts">
-              <div>
-                <dt>{{ t('viewer.length') }}</dt>
-                <dd class="tabular">
-                  {{ pageCountLabel }}
-                </dd>
-              </div>
-              <div>
-                <dt>{{ t('rating.label') }}</dt>
-                <dd class="detail__rating">
-                  <StarRating
-                    :value="mangaRating"
-                    :disabled="ratingDisabled"
-                    @change="updateRating"
-                  />
-                  <span v-if="ratingError" class="detail__rating-error">{{ ratingError }}</span>
-                </dd>
-              </div>
-            </dl>
           </template>
         </div>
+
+        <dl v-if="!loading" class="detail__facts">
+          <div>
+            <dt>{{ t('viewer.length') }}</dt>
+            <dd class="tabular">
+              {{ pageCountLabel }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('rating.label') }}</dt>
+            <dd class="detail__rating">
+              <StarRating :value="mangaRating" :disabled="ratingDisabled" @change="updateRating" />
+              <span v-if="ratingError" class="detail__rating-error">{{ ratingError }}</span>
+            </dd>
+          </div>
+        </dl>
 
         <div v-if="!loading" class="detail__extra">
           <ul v-if="mangaTagsList.length > 0" class="detail__tags" :aria-label="t('common.tags')">
@@ -698,7 +696,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
             </button>
           </div>
         </div>
-      </template>
+      </div>
     </section>
 
     <div v-if="!errorMessage && !loading && pages.length === 0" class="reader-empty">
@@ -762,6 +760,13 @@ async function updateRating(nextRating: number | null): Promise<void> {
 
 <style scoped>
 .viewer {
+  /*
+   * One column for the whole viewer: the bar, the detail block and the pages share
+   * the same left and right edges. Icon buttons are 36px around an 18px glyph, so the
+   * bar is widened by that 9px inset to put the glyphs (not the hit areas) on the edges.
+   */
+  --col-max: 960px;
+  --column: min(100% - 2 * var(--gutter), var(--col-max));
   --reader-max: 960px;
   min-height: 100vh;
   min-height: 100dvh;
@@ -769,10 +774,12 @@ async function updateRating(nextRating: number | null): Promise<void> {
 }
 
 .viewer.is-width-narrow {
+  --col-max: 720px;
   --reader-max: 720px;
 }
 
 .viewer.is-width-full {
+  --col-max: 72rem;
   --reader-max: 100%;
 }
 
@@ -804,14 +811,9 @@ async function updateRating(nextRating: number | null): Promise<void> {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  max-width: 96rem;
+  width: calc(var(--column) + 2 * var(--icon-inset));
   height: var(--header-h);
   margin: 0 auto;
-  padding: 0 max(0.5rem, env(safe-area-inset-right)) 0 max(0.5rem, env(safe-area-inset-left));
-}
-
-.reader-bar__brand {
-  margin-left: 0.25rem;
 }
 
 .reader-bar__title {
@@ -960,35 +962,45 @@ async function updateRating(nextRating: number | null): Promise<void> {
 
 /* ---------- Detail ---------- */
 .detail {
+  container: detail / inline-size;
+  width: var(--column);
+  margin: 0 auto;
+  padding: 1.5rem 0 2rem;
+}
+
+.detail__grid {
   display: grid;
   grid-template-areas:
     'cover head'
+    'facts facts'
     'extra extra';
   grid-template-columns: 7.5rem minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1.5rem max(1rem, env(safe-area-inset-left)) 2rem;
+}
+
+@container detail (min-width: 560px) {
+  .detail__grid {
+    grid-template-areas:
+      'cover head'
+      'cover facts'
+      'cover extra';
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 1.25rem 2rem;
+  }
+}
+
+@container detail (min-width: 800px) {
+  .detail__grid {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
 }
 
 @media (min-width: 640px) {
   .detail {
-    grid-template-areas:
-      'cover head'
-      'cover extra';
-    grid-template-rows: auto 1fr;
-    grid-template-columns: 12rem minmax(0, 1fr);
-    gap: 1.25rem 2rem;
-    padding-top: 2.5rem;
-    padding-bottom: 3rem;
-  }
-}
-
-@media (min-width: 960px) {
-  .detail {
-    grid-template-columns: 15rem minmax(0, 1fr);
-    column-gap: 3rem;
+    padding: 2rem 0 3rem;
   }
 }
 
@@ -1061,9 +1073,12 @@ async function updateRating(nextRating: number | null): Promise<void> {
 }
 
 .detail__category {
+  /* Tight line box so the cap height sits on the cover's top edge. */
+  margin-top: -0.1em;
   color: var(--accent);
   font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1;
   letter-spacing: 0.02em;
 }
 
@@ -1083,10 +1098,11 @@ async function updateRating(nextRating: number | null): Promise<void> {
 }
 
 .detail__facts {
+  grid-area: facts;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 2rem;
-  margin: 0.25rem 0 0;
+  margin: 0;
 }
 
 .detail__facts > div {
@@ -1135,7 +1151,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
   gap: 0.5rem;
 }
 
-@media (min-width: 640px) {
+@container detail (min-width: 560px) {
   .detail__actions {
     align-self: flex-start;
     margin-top: 0.5rem;
@@ -1148,7 +1164,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
   font-size: 0.9375rem;
 }
 
-@media (max-width: 639px) {
+@container detail (max-width: 559px) {
   .detail__read {
     flex: 1;
   }

@@ -167,16 +167,14 @@ function markCoverLoaded(id: number): void {
   loadedCovers.value = { ...loadedCovers.value, [id]: true }
 }
 
-function buildMetaLine(item: MangaListItem): string | null {
-  const parts: string[] = []
+function cardCategory(item: MangaListItem): string | null {
   const type = item.type?.trim()
-  if (type) {
-    parts.push(resolveCategoryLabel(type, t, te))
-  }
-  if (item.tags) {
-    parts.push(...item.tags.map(tag => tag.trim()).filter(Boolean))
-  }
-  return parts.length > 0 ? parts.join(' · ') : null
+  return type ? resolveCategoryLabel(type, t, te) : null
+}
+
+function cardTags(item: MangaListItem): string | null {
+  const tags = (item.tags ?? []).map(tag => tag.trim()).filter(Boolean)
+  return tags.length > 0 ? tags.join(' · ') : null
 }
 
 function normalizeSearch(value: string): string | null {
@@ -306,8 +304,9 @@ function normalizeSearch(value: string): string | null {
           <p class="manga-card__title" :lang="detectTextLang(item.title)" :title="item.title">
             {{ item.title }}
           </p>
-          <p v-if="buildMetaLine(item)" class="manga-card__sub">
-            {{ buildMetaLine(item) }}
+          <p v-if="cardCategory(item) || cardTags(item)" class="manga-card__sub">
+            <span v-if="cardCategory(item)" class="manga-card__type">{{ cardCategory(item) }}</span>
+            <span v-if="cardTags(item)" class="manga-card__tags">{{ cardTags(item) }}</span>
           </p>
         </div>
       </RouterLink>
@@ -326,10 +325,15 @@ function normalizeSearch(value: string): string | null {
 
 <style scoped>
 .library {
-  --gutter: max(1rem, env(safe-area-inset-left));
-  max-width: 96rem;
+  width: min(100% - 2 * var(--gutter), var(--content-max));
   margin: 0 auto;
-  padding: 1.5rem var(--gutter) 3rem;
+  padding: 1.5rem 0 3rem;
+}
+
+@media (min-width: 640px) {
+  .library {
+    padding-top: 2rem;
+  }
 }
 
 .library__head {
@@ -591,8 +595,11 @@ function normalizeSearch(value: string): string | null {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+  /* Always reserve two lines so the meta line sits at the same height across a row. */
+  min-height: calc(2 * 1.45em);
   transition: color 140ms ease;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .manga-card__sub {
@@ -600,8 +607,18 @@ function normalizeSearch(value: string): string | null {
   overflow: hidden;
   color: var(--muted);
   font-size: 0.75rem;
+  line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.manga-card__type {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.manga-card__type + .manga-card__tags::before {
+  content: ' · ';
 }
 
 /* ---------- States ---------- */

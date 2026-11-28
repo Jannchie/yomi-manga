@@ -75,16 +75,16 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 96rem;
+  width: min(100% - 2 * var(--gutter), var(--content-max));
   height: var(--header-h);
   margin: 0 auto;
-  padding: 0 max(1rem, env(safe-area-inset-left)) 0 max(1rem, env(safe-area-inset-right));
 }
 
 .site-header__actions {
   display: flex;
   align-items: center;
   gap: 0.125rem;
+  margin-right: calc(-1 * var(--icon-inset));
 }
 </style>
 
