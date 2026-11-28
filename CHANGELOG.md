@@ -1,3 +1,11 @@
+## v0.3.5
+
+[v0.3.4...v0.3.5](https://github.com/Jannchie/yomi-manga/compare/v0.3.4...v0.3.5)
+
+### :construction_worker: CI
+
+- 推送版本 tag 时由 GitHub Actions 构建 Docker 镜像并发布到 `ghcr.io/jannchie/yomi-manga`，不再在生产服务器上构建 - By [Jannchie](mailto:jannchie@gmail.com) in [976c585](https://github.com/Jannchie/yomi-manga/commit/976c585)
+
 ## v0.3.4
 
 [v0.3.3...v0.3.4](https://github.com/Jannchie/yomi-manga/compare/v0.3.3...v0.3.4)
