@@ -66,6 +66,23 @@ export function buildImageUrl(path: string, options: ImageOptions = {}): string 
   return `${apiBase}/image?${params.toString()}`
 }
 
+/** Cover thumbnails share one URL shape everywhere so the list and detail views hit the same cache entry. */
+export function coverImageUrl(path: string, scale = 1): string {
+  const width = Math.round(480 * scale)
+  const height = Math.round(width * 1.5)
+  return buildImageUrl(path, {
+    width,
+    height,
+    fit: 'cover',
+    format: 'auto',
+    quality: 75,
+  })
+}
+
+export function coverImageSrcSet(path: string): string {
+  return `${coverImageUrl(path)} 1x, ${coverImageUrl(path, 2)} 2x`
+}
+
 export async function fetchMangaPage(
   page: number,
   pageSize: number,

@@ -1,17 +1,32 @@
 <script setup lang="ts">
+import type { UiSelectOption } from '../components/ui/UiSelect.vue'
 import type { MangaPage } from '../lib/api'
-import { useDebounceFn } from '@vueuse/core'
+
+import {
+  IconAlertCircle,
+  IconArrowLeft,
+  IconArrowUp,
+  IconBookOpen,
+  IconFullscreen,
+  IconFullscreenExit,
+  IconLayoutColumns,
+} from '@jannchie/icons'
+import { JIcon } from '@jannchie/icons-vue'
+import { onClickOutside, onKeyStroke, useDebounceFn, useFullscreen, useLocalStorage } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Waterfall } from 'vue-wf'
 
-import AuxlineBtn from '../components/auxline/Btn.vue'
 import StarRating from '../components/StarRating.vue'
-import { buildImageUrl, fetchMangaMeta, fetchMangaPages, updateMangaRating } from '../lib/api'
+import ThemeSelect from '../components/ThemeSelect.vue'
+import UiSelect from '../components/ui/UiSelect.vue'
+import { buildImageUrl, coverImageSrcSet, coverImageUrl, fetchMangaMeta, fetchMangaPages, updateMangaRating } from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
+import { detectTextLang } from '../lib/text'
 
 type ErrorState = { message: string } | { key: 'invalidMangaId' | 'loadManga' }
+type ReaderWidth = 'narrow' | 'standard' | 'full'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,35 +43,34 @@ const currentOffset = ref<number | null>(null)
 const loadedPages = ref<Record<number, boolean>>({})
 const ratingUpdating = ref(false)
 const ratingError = ref<string | null>(null)
-const tagButtonClass = 'type-filter-btn px-3 py-1.5 text-xs !h-auto !leading-4 !normal-case !tracking-normal !font-sans !text-(--muted) hover:!bg-(--muted) hover:!text-(--surface)'
+const coverLoaded = ref(false)
+
+const readerWidth = useLocalStorage<ReaderWidth>('yomi-reader-width', 'standard')
+const readerEl = ref<HTMLElement | null>(null)
+const waterfall = ref<InstanceType<typeof Waterfall> | null>(null)
+const scrollY = ref(0)
+const viewportHeight = ref(0)
+const readerTop = ref(0)
+const barHidden = ref(false)
+const jumpOpen = ref(false)
+const jumpRoot = ref<HTMLElement | null>(null)
+const jumpValue = ref(1)
+const { isFullscreen, isSupported: fullscreenSupported, toggle: toggleFullscreen } = useFullscreen()
 
 const HASH_PREFIX = '#y='
 let isActive = true
+let lastScrollY = 0
 
 const waterfallItems = computed(() =>
-  pages.value.map((page) => {
-    const ratio = getPageRatio(page)
-    return {
-      width: ratio,
-      height: 1,
-    }
-  }),
+  pages.value.map(page => ({ width: getPageRatio(page), height: 1 })),
 )
 const mangaTypeLabel = computed(() => {
-  if (!mangaType.value) {
-    return null
-  }
-
-  const trimmed = mangaType.value.trim()
+  const trimmed = mangaType.value?.trim()
   return trimmed ? resolveCategoryLabel(trimmed, t, te) : null
 })
-const mangaTagsList = computed(() => {
-  if (!mangaTags.value || mangaTags.value.length === 0) {
-    return []
-  }
-
-  return mangaTags.value.map(tag => tag.trim()).filter(Boolean)
-})
+const mangaTagsList = computed(() => (mangaTags.value ?? []).map(tag => tag.trim()).filter(Boolean))
+const titleLang = computed(() => detectTextLang(mangaTitle.value))
+const coverPath = computed(() => pages.value[0]?.path ?? null)
 const errorMessage = computed(() => {
   if (!error.value) {
     return null
@@ -67,40 +81,58 @@ const errorMessage = computed(() => {
   if (error.value.key === 'invalidMangaId') {
     return t('errors.invalidMangaId')
   }
-  if (error.value.key === 'loadManga') {
-    return t('errors.loadManga')
-  }
-  return null
+  return t('errors.loadManga')
 })
-const pageCountLabel = computed(() => {
-  const count = pages.value.length
-  if (count === 1) {
-    return t('viewer.pageCountSingle', { count })
+const pageCountLabel = computed(() => t('viewer.pageCount', { count: pages.value.length }, pages.value.length))
+const ratingDisabled = computed(() => loading.value || ratingUpdating.value || error.value !== null)
+const readerWidthOptions = computed<UiSelectOption<ReaderWidth>[]>(() => [
+  { value: 'narrow', label: t('viewer.width.narrow') },
+  { value: 'standard', label: t('viewer.width.standard') },
+  { value: 'full', label: t('viewer.width.full') },
+])
+
+/** Page offsets relative to the reader container, from the waterfall layout. */
+const pageOffsets = computed(() => waterfall.value?.layoutData.map(item => item.y) ?? [])
+const readerHeight = computed(() => {
+  let bottom = 0
+  for (const item of waterfall.value?.layoutData ?? []) {
+    bottom = Math.max(bottom, item.y + item.height)
   }
-  return t('viewer.pageCount', { count })
+  return bottom
 })
-const ratingLabel = computed(() => {
-  if (mangaRating.value === null) {
-    return t('rating.unrated')
+const inReader = computed(() => pages.value.length > 0 && scrollY.value + viewportHeight.value * 0.5 >= readerTop.value)
+const currentPageIndex = computed(() => {
+  const offsets = pageOffsets.value
+  if (offsets.length === 0) {
+    return 0
   }
-  return t('rating.valueShort', { value: mangaRating.value })
+  const probe = scrollY.value + viewportHeight.value * 0.4 - readerTop.value
+  let low = 0
+  let high = offsets.length - 1
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if ((offsets[mid] ?? 0) <= probe) {
+      low = mid
+    }
+    else {
+      high = mid - 1
+    }
+  }
+  return low
 })
-const ratingDisabled = computed(
-  () => loading.value || ratingUpdating.value || error.value !== null,
-)
+const progress = computed(() => {
+  if (readerHeight.value <= 0) {
+    return 0
+  }
+  const read = scrollY.value + viewportHeight.value - readerTop.value
+  return Math.min(1, Math.max(0, read / readerHeight.value))
+})
 
 function updateDocumentTitle(): void {
-  if (typeof document === 'undefined') {
-    return
-  }
-
   const resolvedTitle = mangaTitle.value?.trim()
-  if (resolvedTitle) {
-    document.title = t('meta.viewerTitle', { title: resolvedTitle })
-    return
-  }
-
-  document.title = t('meta.viewerTitleFallback')
+  document.title = resolvedTitle
+    ? t('meta.viewerTitle', { title: resolvedTitle })
+    : t('meta.viewerTitleFallback')
 }
 
 async function load(): Promise<void> {
@@ -123,6 +155,7 @@ async function load(): Promise<void> {
   mangaTitle.value = null
   ratingError.value = null
   ratingUpdating.value = false
+  coverLoaded.value = false
 
   try {
     const [meta, pageData] = await Promise.all([
@@ -154,7 +187,27 @@ async function load(): Promise<void> {
 
   await nextTick()
   await nextFrame()
+  measure()
   await scrollToHash(route.hash)
+}
+
+function readScrollY(): number {
+  // iOS Safari compatibility: use documentElement.scrollTop as fallback.
+  return Math.max(0, Math.round(
+    window.scrollY
+    || window.pageYOffset
+    || document.documentElement.scrollTop
+    || document.body.scrollTop
+    || 0,
+  ))
+}
+
+function measure(): void {
+  viewportHeight.value = window.innerHeight
+  scrollY.value = readScrollY()
+  if (readerEl.value) {
+    readerTop.value = readerEl.value.getBoundingClientRect().top + scrollY.value
+  }
 }
 
 const scheduleAnchorUpdate = useDebounceFn(() => {
@@ -162,31 +215,52 @@ const scheduleAnchorUpdate = useDebounceFn(() => {
     return
   }
 
-  // iOS Safari compatibility: use documentElement.scrollTop as fallback.
-  const offset = Math.max(0, Math.round(
-    window.scrollY
-    || window.pageYOffset
-    || document.documentElement.scrollTop
-    || document.body.scrollTop
-    || 0,
-  ))
+  const offset = readScrollY()
   if (currentOffset.value !== offset) {
     currentOffset.value = offset
     updateHash(offset)
   }
 }, 150)
 
+function onScroll(): void {
+  const y = readScrollY()
+  scrollY.value = y
+  const delta = y - lastScrollY
+  lastScrollY = y
+
+  // Tuck the bar away while reading downward; bring it back on any upward scroll.
+  if (y < 80 || y + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+    barHidden.value = false
+  }
+  else if (delta > 6 && inReader.value) {
+    barHidden.value = true
+    jumpOpen.value = false
+  }
+  else if (delta < -6) {
+    barHidden.value = false
+  }
+
+  scheduleAnchorUpdate()
+}
+
+function onResize(): void {
+  measure()
+  scheduleAnchorUpdate()
+}
+
 onMounted(() => {
   scrollElement.value = globalThis.window
-  window.addEventListener('scroll', scheduleAnchorUpdate, { passive: true })
-  window.addEventListener('resize', scheduleAnchorUpdate)
+  lastScrollY = readScrollY()
+  measure()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize)
   void load()
 })
 
 onBeforeUnmount(() => {
   isActive = false
-  window.removeEventListener('scroll', scheduleAnchorUpdate)
-  window.removeEventListener('resize', scheduleAnchorUpdate)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onResize)
 })
 
 watch([locale, mangaTitle], updateDocumentTitle, { immediate: true })
@@ -197,6 +271,40 @@ watch(
     void load()
   },
 )
+
+watch(readerWidth, async () => {
+  await nextTick()
+  await nextFrame()
+  measure()
+})
+
+watch(jumpOpen, (open) => {
+  if (open) {
+    jumpValue.value = currentPageIndex.value + 1
+  }
+})
+
+onClickOutside(jumpRoot, () => {
+  jumpOpen.value = false
+})
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement
+    && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+}
+
+onKeyStroke(['f', 'Escape'], (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) {
+    return
+  }
+  if (event.key === 'Escape') {
+    jumpOpen.value = false
+    return
+  }
+  if (fullscreenSupported.value) {
+    void toggleFullscreen()
+  }
+})
 
 function updateHash(offset: number): void {
   const nextHash = `${HASH_PREFIX}${offset}`
@@ -233,20 +341,62 @@ async function scrollToHash(hash: string): Promise<void> {
   // iOS Safari compatibility: retry after the next tick and frame.
   await nextTick()
   setTimeout(() => {
-    // Try multiple scroll methods for maximum compatibility.
-    window.scrollTo(0, offset)
-    window.scrollTo({ top: offset, behavior: 'auto' })
-
-    // Fallback for older browsers and iOS Safari.
-    if (document.documentElement) {
-      document.documentElement.scrollTop = offset
-    }
-    if (document.body) {
-      document.body.scrollTop = offset
-    }
-
+    scrollToOffset(offset)
     currentOffset.value = offset
   }, 0)
+}
+
+function scrollToOffset(offset: number, smooth = false): void {
+  // Programmatic jumps should not count as "reading downward" and hide the bar.
+  lastScrollY = offset
+  barHidden.value = false
+  if (smooth) {
+    window.scrollTo({ top: offset, behavior: 'smooth' })
+    return
+  }
+
+  // Try multiple scroll methods for maximum compatibility.
+  window.scrollTo(0, offset)
+  window.scrollTo({ top: offset, behavior: 'auto' })
+  // Fallback for older browsers and iOS Safari.
+  document.documentElement.scrollTop = offset
+  document.body.scrollTop = offset
+}
+
+function goToPage(index: number, smooth = false): void {
+  measure()
+  const clamped = Math.min(Math.max(index, 0), pages.value.length - 1)
+  const offset = pageOffsets.value[clamped] ?? 0
+  scrollToOffset(Math.round(readerTop.value + offset), smooth)
+}
+
+function submitJump(): void {
+  goToPage(Math.round(jumpValue.value) - 1)
+  jumpOpen.value = false
+}
+
+function startReading(): void {
+  goToPage(0, true)
+}
+
+function backToTop(): void {
+  scrollToOffset(0, true)
+}
+
+function goBack(): void {
+  const state = globalThis.history.state as { back?: string | null } | null
+  if (state?.back === '/' || state?.back?.startsWith('/?')) {
+    router.back()
+    return
+  }
+  void router.push('/')
+}
+
+function onReaderClick(event: MouseEvent): void {
+  // A tap on the pages toggles the bar, like most mobile readers.
+  if (event.target instanceof HTMLImageElement || (event.target as HTMLElement).closest?.('.reader__page')) {
+    barHidden.value = !barHidden.value
+  }
 }
 
 function nextFrame(): Promise<void> {
@@ -283,8 +433,7 @@ function extractBracketTags(title: string): string[] {
     }
 
     // Parse nested parentheses and slash-delimited content.
-    const parsedTags = parseBracketContent(content)
-    tags.push(...parsedTags)
+    tags.push(...parseBracketContent(content))
   }
 
   return [...new Set(tags.filter(tag => tag.length > 0))]
@@ -297,26 +446,20 @@ function parseBracketContent(content: string): string[] {
   const slashParts = content.split(/[/／]/).map(part => part.trim()).filter(Boolean)
 
   for (const part of slashParts) {
-    // Check for nested parentheses.
     const parenMatch = part.match(/\(([^)]+)\)/)
 
     if (parenMatch) {
-      // Collect the content outside the parentheses.
       const outerContent = part.replace(/\([^)]+\)/, '').trim()
-
       if (outerContent) {
         tags.push(outerContent)
       }
 
-      // Collect the content inside the parentheses.
       const innerContent = parenMatch[1]?.trim()
-
       if (innerContent) {
         tags.push(innerContent)
       }
     }
     else {
-      // No nested parentheses, keep the part as-is.
       tags.push(part)
     }
   }
@@ -330,15 +473,6 @@ function pageAspectRatio(page: MangaPage): string {
 
 function markPageLoaded(id: number): void {
   loadedPages.value = { ...loadedPages.value, [id]: true }
-}
-
-function navigateToTag(tag: string): void {
-  void router.push({
-    path: '/',
-    query: {
-      q: tag,
-    },
-  })
 }
 
 async function updateRating(nextRating: number | null): Promise<void> {
@@ -371,168 +505,793 @@ async function updateRating(nextRating: number | null): Promise<void> {
 </script>
 
 <template>
-  <section>
-    <div>
-      <div class="viewer-header flex flex-col sm:flex-row sm:items-end sm:justify-between border-b border-(--border)">
-        <div class="w-full children:pl-2">
-          <RouterLink
-            class="text-xs uppercase tracking-[0.2em] text-(--muted)"
-            to="/"
-          >
-            {{ t('viewer.backToList') }}
-          </RouterLink>
-          <h1 class="text-2xl font-semibold text-(--ink)">
-            <span
-              v-if="loading"
-              class="skeleton skeleton-line"
-              aria-hidden="true"
-            />
-            <span v-else>
-              {{ mangaTitle ?? t('common.manga') }}
-            </span>
-          </h1>
-          <p
-            v-if="loading"
-            class="text-sm text-(--muted)"
-          >
-            <span
-              class="skeleton skeleton-line"
-              aria-hidden="true"
-            />
-          </p>
-          <p
-            v-else
-            class="text-sm text-(--muted)"
-          >
-            {{ pageCountLabel }}
-          </p>
+  <div
+    class="viewer"
+    :class="`is-width-${readerWidth}`"
+  >
+    <header
+      class="reader-bar"
+      :class="{ 'is-hidden': barHidden, 'is-reading': inReader }"
+    >
+      <div class="reader-bar__inner">
+        <button
+          type="button"
+          class="btn btn--ghost btn--icon"
+          :aria-label="t('viewer.backToList')"
+          :title="t('viewer.backToList')"
+          @click="goBack"
+        >
+          <JIcon :icon="IconArrowLeft" />
+        </button>
+
+        <RouterLink
+          v-if="!inReader"
+          class="brand reader-bar__brand"
+          to="/"
+          aria-label="Yomi"
+        >
+          <span
+            class="brand__mark"
+            lang="ja"
+          >読み</span>
+        </RouterLink>
+        <p
+          v-else
+          class="reader-bar__title"
+          :lang="titleLang"
+        >
+          {{ mangaTitle }}
+        </p>
+
+        <div class="reader-bar__actions">
           <div
-            v-if="!errorMessage"
-            class="mt-2 flex flex-wrap items-center gap-2 text-xs text-(--muted)"
+            v-if="pages.length > 0"
+            ref="jumpRoot"
+            class="page-jump"
           >
-            <span>{{ t('rating.label') }}</span>
-            <div
-              v-if="loading"
-              class="skeleton skeleton-line w-24"
-              aria-hidden="true"
-            />
-            <template v-else>
-              <StarRating
-                :value="mangaRating"
-                :disabled="ratingDisabled"
-                @change="updateRating"
-              />
-              <span>{{ ratingLabel }}</span>
-            </template>
-          </div>
-          <p
-            v-if="!errorMessage && ratingError"
-            class="mt-1 text-xs text-red-600"
-          >
-            {{ ratingError }}
-          </p>
-          <template v-if="loading">
-            <div class="text-xs text-(--muted) flex flex-col">
-              <div class="skeleton-lines my-1">
-                <span
-                  class="skeleton skeleton-line"
-                  aria-hidden="true"
-                />
-                <span
-                  class="skeleton skeleton-line"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-          </template>
-          <template v-else>
-            <div
-              v-if="mangaTypeLabel"
-              class=" text-xs text-(--muted) flex flex-col border-b border-[--border]"
+            <button
+              type="button"
+              class="btn btn--ghost page-jump__trigger tabular"
+              :aria-expanded="jumpOpen"
+              :aria-label="t('viewer.jumpToPage')"
+              :title="t('viewer.jumpToPage')"
+              @click="jumpOpen = !jumpOpen"
             >
-              <p class="my-1">
-                {{ t('common.category') }}: {{ mangaTypeLabel }}
-              </p>
-            </div>
-            <div
-              v-if="mangaTagsList.length > 0"
-              class="text-xs text-(--muted) flex flex-col"
-            >
-              <div class="flex flex-wrap items-center">
-                <div class="type-filter-row type-filter-row--bordered flex flex-wrap">
-                  <AuxlineBtn
-                    v-for="tag in mangaTagsList"
-                    :key="tag"
-                    type="button"
-                    size="sm"
-                    :class="tagButtonClass"
-                    @click="navigateToTag(tag)"
-                  >
-                    {{ tag }}
-                  </AuxlineBtn>
+              <span class="page-jump__current">{{ currentPageIndex + 1 }}</span>
+              <span class="page-jump__total">/ {{ pages.length }}</span>
+            </button>
+            <Transition name="ui-pop">
+              <form
+                v-if="jumpOpen"
+                class="page-jump__panel"
+                @submit.prevent="submitJump"
+              >
+                <div class="page-jump__head">
+                  <span>{{ t('viewer.jumpToPage') }}</span>
+                  <span class="tabular page-jump__value">{{ jumpValue }} / {{ pages.length }}</span>
                 </div>
-              </div>
-            </div>
-          </template>
+                <input
+                  v-model.number="jumpValue"
+                  type="range"
+                  class="page-jump__range"
+                  min="1"
+                  :max="pages.length"
+                  step="1"
+                  :style="{ '--fill': `${pages.length > 1 ? ((jumpValue - 1) / (pages.length - 1)) * 100 : 100}%` }"
+                  :aria-label="t('viewer.jumpToPage')"
+                >
+                <button
+                  type="submit"
+                  class="btn btn--primary page-jump__go"
+                >
+                  {{ t('viewer.go') }}
+                </button>
+              </form>
+            </Transition>
+          </div>
+
+          <UiSelect
+            v-model="readerWidth"
+            class="reader-bar__width"
+            :options="readerWidthOptions"
+            :label="t('viewer.width.label')"
+            :icon="IconLayoutColumns"
+            icon-only
+          />
+          <ThemeSelect />
+          <button
+            v-if="fullscreenSupported"
+            type="button"
+            class="btn btn--ghost btn--icon reader-bar__fullscreen"
+            :aria-label="isFullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')"
+            :title="`${isFullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')} (F)`"
+            @click="toggleFullscreen"
+          >
+            <JIcon :icon="isFullscreen ? IconFullscreenExit : IconFullscreen" />
+          </button>
         </div>
       </div>
-
       <div
-        v-if="errorMessage"
-        class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
-      >
-        {{ errorMessage }}
-      </div>
-      <div
-        v-else-if="loading"
-        class="mt-6"
+        class="reader-bar__progress"
+        :style="{ transform: `scaleX(${progress})` }"
         aria-hidden="true"
-      >
-        <div class="skeleton-lines">
-          <div class="skeleton skeleton-line text-sm" />
-          <div class="skeleton skeleton-line text-sm" />
-        </div>
-      </div>
-      <div
-        v-else-if="pages.length === 0"
-        class="mt-6 rounded-md border border-(--border) bg-(--surface) px-4 py-6 text-sm text-(--muted)"
-      >
-        {{ t('viewer.empty') }}
-      </div>
-    </div>
+      />
+    </header>
 
-    <Waterfall
-      v-if="!errorMessage && !loading && pages.length > 0"
-      :items="waterfallItems"
-      :cols="1"
-      :gap="0"
-      :range-expand="2000"
-      :item-padding="{ x: 0, y: 0 }"
-      :scroll-element="scrollElement"
+    <section
+      class="detail"
+      :aria-busy="loading"
     >
       <div
-        v-for="(page, index) in pages"
-        :key="page.id"
+        v-if="errorMessage"
+        class="detail__error"
+        role="alert"
       >
-        <div
-          class="relative w-full"
-          :style="{ aspectRatio: pageAspectRatio(page) }"
+        <JIcon :icon="IconAlertCircle" />
+        <span>{{ errorMessage }}</span>
+        <RouterLink
+          to="/"
+          class="btn"
         >
+          {{ t('viewer.backToList') }}
+        </RouterLink>
+      </div>
+
+      <template v-else>
+        <div class="detail__cover">
           <div
-            v-if="!loadedPages[page.id]"
+            v-if="loading || (coverPath && !coverLoaded)"
             class="manga-placeholder absolute inset-0"
           />
           <img
-            :src="buildImageUrl(page.path)"
-            :alt="t('viewer.pageAlt', { index: index + 1 })"
-            class="manga-image relative z-10 h-full w-full object-contain"
-            loading="lazy"
-            decoding="async"
-            @load="markPageLoaded(page.id)"
-            @error="markPageLoaded(page.id)"
+            v-if="coverPath"
+            :src="coverImageUrl(coverPath)"
+            :srcset="coverImageSrcSet(coverPath)"
+            :alt="t('list.coverAlt', { title: mangaTitle ?? '' })"
+            class="manga-image"
+            :class="{ 'is-loaded': coverLoaded }"
+            @load="coverLoaded = true"
+            @error="coverLoaded = true"
           >
         </div>
-      </div>
-    </Waterfall>
-  </section>
+
+        <div class="detail__head">
+          <template v-if="loading">
+            <div
+              class="skeleton-lines detail__skeleton"
+              aria-hidden="true"
+            >
+              <span class="skeleton skeleton-line w-24" />
+              <span class="skeleton skeleton-line detail__skeleton-title" />
+              <span class="skeleton skeleton-line w-1/2" />
+              <span class="skeleton skeleton-line w-40" />
+            </div>
+          </template>
+          <template v-else>
+            <RouterLink
+              v-if="mangaTypeLabel && mangaType"
+              class="detail__category"
+              :to="{ path: '/', query: { type: mangaType } }"
+            >
+              {{ mangaTypeLabel }}
+            </RouterLink>
+            <h1
+              class="detail__title"
+              :lang="titleLang"
+            >
+              {{ mangaTitle ?? t('common.manga') }}
+            </h1>
+
+            <dl class="detail__facts">
+              <div>
+                <dt>{{ t('viewer.length') }}</dt>
+                <dd class="tabular">
+                  {{ pageCountLabel }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ t('rating.label') }}</dt>
+                <dd class="detail__rating">
+                  <StarRating
+                    :value="mangaRating"
+                    :disabled="ratingDisabled"
+                    @change="updateRating"
+                  />
+                  <span
+                    v-if="ratingError"
+                    class="detail__rating-error"
+                  >{{ ratingError }}</span>
+                </dd>
+              </div>
+            </dl>
+          </template>
+        </div>
+
+        <div
+          v-if="!loading"
+          class="detail__extra"
+        >
+          <ul
+            v-if="mangaTagsList.length > 0"
+            class="detail__tags"
+            :aria-label="t('common.tags')"
+          >
+            <li
+              v-for="tag in mangaTagsList"
+              :key="tag"
+            >
+              <RouterLink
+                class="chip chip--soft"
+                :to="{ path: '/', query: { q: tag } }"
+                :lang="detectTextLang(tag)"
+              >
+                # {{ tag }}
+              </RouterLink>
+            </li>
+          </ul>
+
+          <div
+            v-if="pages.length > 0"
+            class="detail__actions"
+          >
+            <button
+              type="button"
+              class="btn btn--primary detail__read"
+              @click="startReading"
+            >
+              <JIcon :icon="IconBookOpen" />
+              {{ t('viewer.startReading') }}
+            </button>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <div
+      v-if="!errorMessage && !loading && pages.length === 0"
+      class="reader-empty"
+    >
+      {{ t('viewer.empty') }}
+    </div>
+
+    <div
+      v-if="!errorMessage && !loading && pages.length > 0"
+      ref="readerEl"
+      class="reader"
+      @click="onReaderClick"
+    >
+      <Waterfall
+        ref="waterfall"
+        :items="waterfallItems"
+        :cols="1"
+        :gap="0"
+        :range-expand="2000"
+        :item-padding="{ x: 0, y: 0 }"
+        :scroll-element="scrollElement"
+      >
+        <div
+          v-for="(page, index) in pages"
+          :key="page.id"
+          class="reader__page"
+        >
+          <div
+            class="relative w-full"
+            :style="{ aspectRatio: pageAspectRatio(page) }"
+          >
+            <div
+              v-if="!loadedPages[page.id]"
+              class="reader__placeholder"
+            >
+              <span class="tabular">{{ index + 1 }}</span>
+            </div>
+            <img
+              :src="buildImageUrl(page.path)"
+              :alt="t('viewer.pageAlt', { index: index + 1 })"
+              class="manga-image relative z-10 h-full w-full object-contain"
+              loading="lazy"
+              decoding="async"
+              @load="markPageLoaded(page.id)"
+              @error="markPageLoaded(page.id)"
+            >
+          </div>
+        </div>
+      </Waterfall>
+
+      <footer class="reader-end">
+        <p class="reader-end__label">
+          {{ t('viewer.finished') }}
+        </p>
+        <p
+          class="reader-end__title"
+          :lang="titleLang"
+        >
+          {{ mangaTitle }}
+        </p>
+        <div class="reader-end__actions">
+          <button
+            type="button"
+            class="btn"
+            @click="backToTop"
+          >
+            <JIcon :icon="IconArrowUp" />
+            {{ t('viewer.backToTop') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            @click="goBack"
+          >
+            <JIcon :icon="IconArrowLeft" />
+            {{ t('viewer.backToList') }}
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.viewer {
+  --reader-max: 960px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.viewer.is-width-narrow {
+  --reader-max: 720px;
+}
+
+.viewer.is-width-full {
+  --reader-max: 100%;
+}
+
+/* ---------- Reader bar ---------- */
+.reader-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--border);
+  transition: transform 260ms var(--ease-out);
+}
+
+/* The blur lives on a pseudo-element: a backdrop-filter on the bar itself stops Chromium from painting popovers that overflow it. */
+.reader-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--scrim);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+}
+
+.reader-bar.is-hidden {
+  transform: translateY(calc(-100% - 1px));
+}
+
+.reader-bar__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 96rem;
+  height: var(--header-h);
+  margin: 0 auto;
+  padding: 0 max(0.5rem, env(safe-area-inset-right)) 0 max(0.5rem, env(safe-area-inset-left));
+}
+
+.reader-bar__brand {
+  margin-left: 0.25rem;
+}
+
+.reader-bar__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: auto;
+}
+
+.reader-bar__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  opacity: 0;
+  transition:
+    transform 120ms linear,
+    opacity 200ms ease;
+}
+
+.is-reading .reader-bar__progress {
+  opacity: 1;
+}
+
+@media (max-width: 639px) {
+  .reader-bar__width {
+    display: none;
+  }
+}
+
+/* ---------- Page jump ---------- */
+.page-jump {
+  position: relative;
+}
+
+.page-jump__trigger {
+  gap: 0.2rem;
+  padding: 0 0.6rem;
+}
+
+.page-jump__current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.page-jump__total {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.page-jump__panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  gap: 0.875rem;
+  width: min(18rem, calc(100vw - 1.5rem));
+  padding: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+  transform-origin: top right;
+}
+
+.page-jump__head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.page-jump__value {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.page-jump__range {
+  --fill: 0%;
+  width: 100%;
+  height: 1.25rem;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.page-jump__range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-hover) var(--fill));
+}
+
+.page-jump__range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-hover) var(--fill));
+}
+
+.page-jump__range::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid var(--bg-elevated);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--shadow-sm);
+  -webkit-appearance: none;
+}
+
+.page-jump__range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg-elevated);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.page-jump__go {
+  width: 100%;
+}
+
+/* ---------- Detail ---------- */
+.detail {
+  display: grid;
+  grid-template-areas:
+    'cover head'
+    'extra extra';
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem max(1rem, env(safe-area-inset-left)) 2rem;
+}
+
+@media (min-width: 640px) {
+  .detail {
+    grid-template-areas:
+      'cover head'
+      'cover extra';
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1.25rem 2rem;
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .detail {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    column-gap: 3rem;
+  }
+}
+
+.detail__error {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--danger) 35%, var(--border));
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.detail__error span {
+  flex: 1;
+}
+
+.detail__cover {
+  grid-area: cover;
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  box-shadow: var(--shadow-md);
+}
+
+.detail__cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.detail__cover img.is-loaded {
+  opacity: 1;
+}
+
+.detail__head,
+.detail__extra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.detail__head {
+  grid-area: head;
+}
+
+.detail__extra {
+  grid-area: extra;
+  gap: 1rem;
+}
+
+.detail__skeleton {
+  width: 100%;
+  --skeleton-line-height: 1rem;
+  --skeleton-line-gap: 0.875rem;
+}
+
+.detail__skeleton-title {
+  height: 2.25rem;
+}
+
+.detail__category {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.detail__category:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detail__title {
+  color: var(--ink);
+  font-size: clamp(1.25rem, 1rem + 1.5vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.detail__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0.25rem 0 0;
+}
+
+.detail__facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.detail__facts dt {
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+.detail__facts dd {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.detail__rating {
+  gap: 0.5rem;
+  margin-left: -0.375rem !important;
+}
+
+.detail__rating-error {
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
+.detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail__actions {
+  display: flex;
+  align-self: stretch;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .detail__actions {
+    align-self: flex-start;
+    margin-top: 0.5rem;
+  }
+}
+
+.detail__read {
+  height: 2.75rem;
+  padding: 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 639px) {
+  .detail__read {
+    flex: 1;
+  }
+}
+
+/* ---------- Reader ---------- */
+.reader {
+  max-width: var(--reader-max);
+  margin: 0 auto;
+  background: var(--reader-bg);
+  transition: max-width 220ms var(--ease-out);
+}
+
+.reader__page {
+  cursor: default;
+}
+
+.reader__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-muted);
+  color: var(--faint);
+  font-size: 1.5rem;
+  font-weight: 600;
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.reader-empty {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.reader-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4rem 1rem calc(4rem + env(safe-area-inset-bottom));
+  background: var(--bg);
+  text-align: center;
+}
+
+.reader-end__label {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.reader-end__title {
+  max-width: 36rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.reader-end__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.ui-pop-enter-active,
+.ui-pop-leave-active {
+  transition:
+    opacity 140ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.ui-pop-enter-from,
+.ui-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.97) translateY(-4px);
+}
+</style>
