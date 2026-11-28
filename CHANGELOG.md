@@ -1,3 +1,11 @@
+## v0.3.1
+
+[v0.3.0...v0.3.1](https://github.com/Jannchie/yomi-manga/compare/v0.3.0...v0.3.1)
+
+### :package: Build
+
+- 移除运行时未使用的 unstorage 依赖（连带 chokidar 4.0.3），新版 pnpm 在信任策略下也能构建镜像；`@jannchie/*` 自有包不受最低发布时长限制 - By [Jannchie](mailto:jannchie@gmail.com) in [10211a8](https://github.com/Jannchie/yomi-manga/commit/10211a8)
+
 ## v0.3.0
 
 [v0.2.2...v0.3.0](https://github.com/Jannchie/yomi-manga/compare/v0.2.2...v0.3.0)
