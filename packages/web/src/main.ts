@@ -1,8 +1,10 @@
+import { JIconPlugin } from '@jannchie/icons-vue'
 import { createApp } from 'vue'
 
 import App from './App.vue'
 import { i18n } from './i18n'
 import router from './router'
+import './lib/theme'
 import './style.css'
 import 'uno.css'
 
@@ -25,5 +27,6 @@ applyPlatformClass()
 const app = createApp(App)
 
 app.use(i18n)
+app.use(JIconPlugin, { size: 18, radius: 2, weight: 'regular' })
 app.use(router)
 app.mount('#app')
