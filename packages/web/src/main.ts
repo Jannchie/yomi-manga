@@ -4,7 +4,6 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { i18n } from './i18n'
 import router from './router'
-import { initTheme } from './lib/theme'
 import './style.css'
 import 'uno.css'
 
@@ -23,7 +22,6 @@ function applyPlatformClass(): void {
 }
 
 applyPlatformClass()
-initTheme()
 
 const app = createApp(App)
 

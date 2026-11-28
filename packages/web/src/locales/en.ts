@@ -25,7 +25,6 @@ const messages = {
     clearSearch: 'Clear search',
     noResults: 'Nothing matches this search.',
     resetFilters: 'Clear filters',
-    loading: 'Loading manga...',
     empty: 'No manga yet.',
     noCover: 'No cover',
     coverAlt: '{title} cover',
@@ -34,7 +33,6 @@ const messages = {
   },
   viewer: {
     backToList: 'Back to list',
-    loadingPages: 'Loading pages...',
     empty: 'No pages found.',
     pageAlt: 'Page {index}',
     pageCount: '{count} page | {count} pages',
@@ -56,7 +54,6 @@ const messages = {
   rating: {
     label: 'Rating',
     value: 'Rated {value}/5',
-    valueShort: '{value}/5',
     unrated: 'Not rated',
     set: 'Set {value} stars',
     updateFailed: 'Failed to update rating',
@@ -86,9 +83,6 @@ const messages = {
   },
   locale: {
     label: 'Language',
-    english: 'English',
-    chinese: 'Chinese',
-    japanese: 'Japanese',
   },
 }
 

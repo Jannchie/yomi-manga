@@ -18,97 +18,67 @@
 
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 14px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --header-h: 3.5rem;
   /* Layout grid: every page aligns its content to the same gutter and max width. */
   --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
   --content-max: 96rem;
-  /* Icon buttons are 36px around an 18px glyph; offset by this to align the glyph, not the hit area. */
-  --icon-inset: 9px;
+  /* Controls are --control-h square around an --icon-size glyph (the JIcon plugin default). */
+  --control-h: 2.25rem;
+  --icon-size: 18px;
+  /* Offset by this to put the glyph, not the hit area, on a content edge. */
+  --icon-inset: calc((var(--control-h) - var(--icon-size)) / 2);
 
-  --bg: #f6f5f1;
-  --bg-elevated: #fdfcfa;
-  --surface: #fdfcfa;
-  --surface-muted: #ecebe6;
-  --surface-hover: #e6e4de;
-  --border: #dedcd5;
-  --border-strong: #c9c6bd;
-  --ink: #1b1a17;
-  --ink-soft: #3d3b36;
-  --muted: #75726a;
-  --faint: #a29f96;
-  --accent: #d2452c;
-  --accent-ink: #ffffff;
-  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
-  --danger: #c2321f;
-  --shadow-sm: 0 1px 2px rgb(27 26 23 / 0.06);
-  --shadow-md: 0 6px 24px -6px rgb(27 26 23 / 0.18), 0 1px 3px rgb(27 26 23 / 0.08);
-  --cover-shadow: 0 1px 2px rgb(27 26 23 / 0.08), 0 8px 20px -12px rgb(27 26 23 / 0.35);
-  --scrim: rgb(246 245 241 / 0.78);
-  --reader-bg: #e9e8e3;
+  /* Each colour is written once: light-dark() follows color-scheme, which follows the theme. */
+  --bg: light-dark(#f6f5f1, #121210);
+  --bg-elevated: light-dark(#fdfcfa, #1b1a18);
+  --surface: light-dark(#fdfcfa, #1b1a18);
+  --surface-muted: light-dark(#ecebe6, #24231f);
+  --surface-hover: light-dark(#e6e4de, #2c2b27);
+  --border: light-dark(#dedcd5, #2e2d29);
+  --ink: light-dark(#1b1a17, #ecebe6);
+  --ink-soft: light-dark(#3d3b36, #cfcdc6);
+  --muted: light-dark(#75726a, #9a978e);
+  --faint: light-dark(#a29f96, #6c6a63);
+  --accent: light-dark(#d2452c, #f0684b);
+  --danger: light-dark(#c2321f, #f27a64);
+  --scrim: light-dark(rgb(246 245 241 / 0.78), rgb(18 18 16 / 0.78));
+  --reader-bg: light-dark(#e9e8e3, #0b0b0a);
+  --shadow-sm: 0 1px 2px light-dark(rgb(27 26 23 / 0.06), rgb(0 0 0 / 0.4));
+  --shadow-md:
+    0 6px 24px -6px light-dark(rgb(27 26 23 / 0.18), rgb(0 0 0 / 0.7)),
+    0 1px 3px light-dark(rgb(27 26 23 / 0.08), rgb(0 0 0 / 0.5));
+  --cover-shadow:
+    0 1px 2px light-dark(rgb(27 26 23 / 0.08), rgb(0 0 0 / 0.4)),
+    0 8px 20px -12px light-dark(rgb(27 26 23 / 0.35), rgb(0 0 0 / 0.9));
 
   --skeleton-line-height: 1.25em;
   --skeleton-line-gap: 0.5em;
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
-/* Dark tokens are repeated below for the system-preference case. Keep the two blocks in sync. */
 :root[data-theme='dark'] {
-  --bg: #121210;
-  --bg-elevated: #1b1a18;
-  --surface: #1b1a18;
-  --surface-muted: #24231f;
-  --surface-hover: #2c2b27;
-  --border: #2e2d29;
-  --border-strong: #403e39;
-  --ink: #ecebe6;
-  --ink-soft: #cfcdc6;
-  --muted: #9a978e;
-  --faint: #6c6a63;
-  --accent: #f0684b;
-  --accent-ink: #1a0b07;
-  --danger: #f27a64;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 10px 30px -8px rgb(0 0 0 / 0.7), 0 1px 3px rgb(0 0 0 / 0.5);
-  --cover-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -14px rgb(0 0 0 / 0.9);
-  --scrim: rgb(18 18 16 / 0.78);
-  --reader-bg: #0b0b0a;
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #121210;
-    --bg-elevated: #1b1a18;
-    --surface: #1b1a18;
-    --surface-muted: #24231f;
-    --surface-hover: #2c2b27;
-    --border: #2e2d29;
-    --border-strong: #403e39;
-    --ink: #ecebe6;
-    --ink-soft: #cfcdc6;
-    --muted: #9a978e;
-    --faint: #6c6a63;
-    --accent: #f0684b;
-    --accent-ink: #1a0b07;
-    --danger: #f27a64;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 10px 30px -8px rgb(0 0 0 / 0.7), 0 1px 3px rgb(0 0 0 / 0.5);
-    --cover-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -14px rgb(0 0 0 / 0.9);
-    --scrim: rgb(18 18 16 / 0.78);
-    --reader-bg: #0b0b0a;
-    color-scheme: dark;
-  }
-}
-
-/* Han unification: pick Japanese glyph forms for Japanese text, Simplified for the rest. */
-:lang(ja) {
+/*
+ * Han unification: pick Japanese glyph forms for Japanese text, Simplified for the rest.
+ * :where() keeps this at zero specificity and only on elements carrying lang, so
+ * descendants inherit the font instead of each getting it set directly.
+ */
+:where([lang|='ja']) {
   --font-sans: var(--font-latin), var(--font-cjk-ja), var(--font-cjk-sc), system-ui, sans-serif;
   font-family: var(--font-sans);
+  line-break: strict;
+  /* Break at phrase boundaries instead of between any two characters. */
+  word-break: auto-phrase;
 }
 
-:lang(zh) {
+:where([lang|='zh']) {
   --font-sans: var(--font-latin), var(--font-cjk-sc), var(--font-cjk-ja), system-ui, sans-serif;
   font-family: var(--font-sans);
 }
@@ -136,16 +106,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'palt' 0;
   text-rendering: optimizeLegibility;
-}
-
-:lang(ja) body,
-body:lang(ja) {
-  line-break: strict;
-}
-
-/* Break Japanese at phrase boundaries instead of between any two characters. */
-:lang(ja) {
-  word-break: auto-phrase;
 }
 
 a {
@@ -200,14 +160,10 @@ select {
   }
 }
 
-.skeleton,
-.manga-placeholder {
-  background-color: var(--surface-muted);
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
-}
-
 .skeleton {
   border-radius: 4px;
+  background-color: var(--surface-muted);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
 .skeleton-line {
@@ -228,7 +184,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  height: 2.25rem;
+  height: var(--control-h);
   padding: 0 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -269,7 +225,7 @@ select {
 }
 
 .btn--icon {
-  width: 2.25rem;
+  width: var(--control-h);
   padding: 0;
 }
 
@@ -344,20 +300,116 @@ select {
   display: none;
 }
 
+/* ---------- Popovers ---------- */
+.popover {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 60;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+  transform-origin: top right;
+}
+
+.ui-pop-enter-active,
+.ui-pop-leave-active {
+  transition:
+    opacity 140ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.ui-pop-enter-from,
+.ui-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.97) translateY(-4px);
+}
+
+/* ---------- Notices ---------- */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.notice--error {
+  border-color: color-mix(in oklab, var(--danger) 35%, var(--border));
+  color: var(--danger);
+}
+
+.notice--error > span {
+  flex: 1;
+}
+
 /* ---------- Manga images ---------- */
+/*
+ * A 2:3 cover slot. Its ::before pulses as the placeholder until the .cover-img inside
+ * is marked loaded, so loading state needs no reactive data.
+ */
+.cover-frame {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  box-shadow: var(--cover-shadow);
+}
+
+.cover-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface-muted);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.cover-frame:has(> .cover-img.is-loaded)::before {
+  animation: none;
+}
+
+/* Hairline inside the edge so light covers don't bleed into the page. */
+.cover-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
+  pointer-events: none;
+}
+
+/* A cover image that fills its frame and fades in once loaded. */
+.cover-img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.cover-img.is-loaded {
+  opacity: 1;
+}
+
 .manga-image {
   image-rendering: auto;
   image-rendering: smooth;
   image-rendering: high-quality;
 }
 
-.manga-image-cover {
-  transform: translateZ(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .skeleton,
-  .manga-placeholder {
+  .cover-frame::before {
     animation: none;
   }
 

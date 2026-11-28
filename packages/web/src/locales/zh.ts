@@ -25,7 +25,6 @@ const messages = {
     clearSearch: '清除搜索',
     noResults: '没有找到匹配的作品。',
     resetFilters: '清除筛选',
-    loading: '正在加载漫画...',
     empty: '暂无漫画。',
     noCover: '无封面',
     coverAlt: '《{title}》封面',
@@ -34,7 +33,6 @@ const messages = {
   },
   viewer: {
     backToList: '返回列表',
-    loadingPages: '正在加载页面...',
     empty: '未找到页面。',
     pageAlt: '第 {index} 页',
     pageCount: '{count} 页',
@@ -56,7 +54,6 @@ const messages = {
   rating: {
     label: '评分',
     value: '评分 {value}/5',
-    valueShort: '{value}/5',
     unrated: '未评分',
     set: '设置为 {value} 星',
     updateFailed: '评分更新失败',
@@ -86,9 +83,6 @@ const messages = {
   },
   locale: {
     label: '语言',
-    english: '英文',
-    chinese: '中文',
-    japanese: '日文',
   },
 }
 

@@ -25,7 +25,6 @@ const messages = {
     clearSearch: '検索をクリア',
     noResults: '一致する作品が見つかりません。',
     resetFilters: '絞り込みを解除',
-    loading: '漫画を読み込み中...',
     empty: 'まだ漫画がありません。',
     noCover: '表紙なし',
     coverAlt: '「{title}」の表紙',
@@ -34,7 +33,6 @@ const messages = {
   },
   viewer: {
     backToList: '一覧に戻る',
-    loadingPages: 'ページを読み込み中...',
     empty: 'ページが見つかりません。',
     pageAlt: '{index} ページ',
     pageCount: '{count} ページ',
@@ -56,7 +54,6 @@ const messages = {
   rating: {
     label: '評価',
     value: '評価 {value}/5',
-    valueShort: '{value}/5',
     unrated: '未評価',
     set: '{value} 星に設定',
     updateFailed: '評価の更新に失敗しました',
@@ -86,9 +83,6 @@ const messages = {
   },
   locale: {
     label: '言語',
-    english: '英語',
-    chinese: '中国語',
-    japanese: '日本語',
   },
 }
 

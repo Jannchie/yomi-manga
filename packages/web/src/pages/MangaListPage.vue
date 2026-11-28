@@ -13,6 +13,7 @@ import PaginationBar from '../components/PaginationBar.vue'
 import { useMangaListQuery } from '../composables/useMangaListQuery'
 import { coverImageSrcSet, coverImageUrl, fetchMangaPage, fetchMangaTypes } from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
+import { isPlainKey, markImageLoaded } from '../lib/dom'
 import { detectTextLang } from '../lib/text'
 
 type ErrorState = { message: string } | { key: 'loadManga' }
@@ -28,7 +29,6 @@ const loading = ref(false)
 const hasLoaded = ref(false)
 const error = ref<ErrorState | null>(null)
 const types = ref<string[]>([])
-const loadedCovers = ref<Record<number, boolean>>({})
 const searchField = ref<HTMLInputElement | null>(null)
 
 function updateDocumentTitle(): void {
@@ -54,6 +54,24 @@ const heading = computed(() => {
   }
   return t('list.heading')
 })
+/** Everything a card renders, derived once per page of results rather than per render. */
+const cards = computed(() =>
+  items.value.map(item => {
+    const type = item.type?.trim()
+    const tags = (item.tags ?? []).map(tag => tag.trim()).filter(Boolean)
+    return {
+      id: item.id,
+      title: item.title,
+      lang: detectTextLang(item.title),
+      rating: typeof item.rating === 'number' && item.rating > 0 ? item.rating : null,
+      category: type ? resolveCategoryLabel(type, t, te) : null,
+      tags: tags.length > 0 ? tags.join(' · ') : null,
+      cover: item.coverPath
+        ? { src: coverImageUrl(item.coverPath), srcset: coverImageSrcSet(item.coverPath) }
+        : null,
+    }
+  }),
+)
 const categoryOptions = computed(() => [
   { value: null, label: t('common.all') },
   ...types.value.map(type => ({ value: type, label: resolveCategoryLabel(type, t, te) })),
@@ -129,16 +147,9 @@ watch(searchInput, () => {
   commitSearch()
 })
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  )
-}
-
 // "/" focuses search; ← / → flip pages when nothing else wants the keys.
 onKeyStroke(['/', 'ArrowLeft', 'ArrowRight'], event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) {
+  if (!isPlainKey(event)) {
     return
   }
   if (event.key === '/') {
@@ -163,18 +174,10 @@ function clearSearch(): void {
   searchField.value?.focus()
 }
 
-function markCoverLoaded(id: number): void {
-  loadedCovers.value = { ...loadedCovers.value, [id]: true }
-}
-
-function cardCategory(item: MangaListItem): string | null {
-  const type = item.type?.trim()
-  return type ? resolveCategoryLabel(type, t, te) : null
-}
-
-function cardTags(item: MangaListItem): string | null {
-  const tags = (item.tags ?? []).map(tag => tag.trim()).filter(Boolean)
-  return tags.length > 0 ? tags.join(' · ') : null
+function resetFilters(): void {
+  searchInput.value = ''
+  setType(null)
+  setSearch(null)
 }
 
 function normalizeSearch(value: string): string | null {
@@ -243,7 +246,7 @@ function normalizeSearch(value: string): string | null {
 
     <div v-else-if="loading && items.length === 0" class="manga-grid" aria-hidden="true">
       <div v-for="index in placeholderItems" :key="index" class="manga-card">
-        <div class="manga-card__cover skeleton" />
+        <div class="cover-frame" />
         <div class="manga-card__meta skeleton-lines">
           <span class="skeleton skeleton-line" />
           <span class="skeleton skeleton-line w-2/3" />
@@ -254,59 +257,45 @@ function normalizeSearch(value: string): string | null {
     <div v-else-if="items.length === 0" class="notice notice--empty">
       <JIcon :icon="IconBooks" :size="28" />
       <p>{{ searchQuery ? t('list.noResults') : t('list.empty') }}</p>
-      <button
-        v-if="searchQuery || selectedType"
-        type="button"
-        class="btn"
-        @click="
-          searchInput = '';
-          setType(null);
-          setSearch(null)
-        "
-      >
+      <button v-if="searchQuery || selectedType" type="button" class="btn" @click="resetFilters">
         {{ t('list.resetFilters') }}
       </button>
     </div>
 
     <div v-else class="manga-grid" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
-      <RouterLink v-for="item in items" :key="item.id" :to="`/manga/${item.id}`" class="manga-card">
-        <div class="manga-card__cover">
-          <div
-            v-if="item.coverPath && !loadedCovers[item.id]"
-            class="manga-placeholder absolute inset-0"
-          />
+      <RouterLink v-for="card in cards" :key="card.id" :to="`/manga/${card.id}`" class="manga-card">
+        <div class="cover-frame">
           <img
-            v-if="item.coverPath"
-            :src="coverImageUrl(item.coverPath)"
-            :srcset="coverImageSrcSet(item.coverPath)"
-            :alt="t('list.coverAlt', { title: item.title })"
-            class="manga-image manga-image-cover"
-            :class="{ 'is-loaded': loadedCovers[item.id] }"
+            v-if="card.cover"
+            :src="card.cover.src"
+            :srcset="card.cover.srcset"
+            :alt="t('list.coverAlt', { title: card.title })"
+            class="cover-img manga-image"
             loading="lazy"
             decoding="async"
-            @load="markCoverLoaded(item.id)"
-            @error="markCoverLoaded(item.id)"
+            @load="markImageLoaded"
+            @error="markImageLoaded"
           />
           <div v-else class="manga-card__no-cover">
             <JIcon :icon="IconImageOff" />
             <span>{{ t('list.noCover') }}</span>
           </div>
           <span
-            v-if="typeof item.rating === 'number' && item.rating > 0"
+            v-if="card.rating"
             class="manga-card__rating tabular"
-            :aria-label="t('rating.value', { value: item.rating })"
+            :aria-label="t('rating.value', { value: card.rating })"
           >
             <JIcon :icon="IconStar" variant="fill" :radius="0" :size="12" />
-            {{ item.rating }}
+            {{ card.rating }}
           </span>
         </div>
         <div class="manga-card__meta">
-          <p class="manga-card__title" :lang="detectTextLang(item.title)" :title="item.title">
-            {{ item.title }}
+          <p class="manga-card__title" :lang="card.lang" :title="card.title">
+            {{ card.title }}
           </p>
-          <p v-if="cardCategory(item) || cardTags(item)" class="manga-card__sub">
-            <span v-if="cardCategory(item)" class="manga-card__type">{{ cardCategory(item) }}</span>
-            <span v-if="cardTags(item)" class="manga-card__tags">{{ cardTags(item) }}</span>
+          <p v-if="card.category || card.tags" class="manga-card__sub">
+            <span v-if="card.category" class="manga-card__type">{{ card.category }}</span>
+            <span v-if="card.tags" class="manga-card__tags">{{ card.tags }}</span>
           </p>
         </div>
       </RouterLink>
@@ -491,41 +480,12 @@ function normalizeSearch(value: string): string | null {
   outline-offset: 4px;
 }
 
-.manga-card__cover {
-  position: relative;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-  box-shadow: var(--cover-shadow);
-}
-
-.manga-card__cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
-  pointer-events: none;
-}
-
-.manga-card__cover img {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 240ms ease;
-}
-
-.manga-card__cover img.is-loaded {
-  opacity: 1;
+.cover-frame:has(> .manga-card__no-cover)::before {
+  animation: none;
 }
 
 .manga-card__no-cover {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -578,7 +538,7 @@ function normalizeSearch(value: string): string | null {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   /* Always reserve two lines so the meta line sits at the same height across a row. */
-  min-height: calc(2 * 1.45em);
+  min-height: 2lh;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -603,27 +563,6 @@ function normalizeSearch(value: string): string | null {
 }
 
 /* ---------- States ---------- */
-.notice {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.notice--error {
-  border-color: color-mix(in oklab, var(--danger) 35%, var(--border));
-  color: var(--danger);
-}
-
-.notice--error span {
-  flex: 1;
-}
-
 .notice--empty {
   flex-direction: column;
   justify-content: center;

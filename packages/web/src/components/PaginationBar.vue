@@ -102,7 +102,7 @@ function submitJump(): void {
     <div class="pagination__pages">
       <button
         type="button"
-        class="pagination__btn pagination__step"
+        class="btn btn--icon"
         :disabled="previousDisabled"
         :aria-label="t('pagination.prev')"
         :title="t('pagination.prev')"
@@ -118,7 +118,7 @@ function submitJump(): void {
         <button
           v-else
           type="button"
-          class="pagination__btn tabular"
+          class="btn btn--ghost pagination__num tabular"
           :class="{ 'is-current': item === current }"
           :aria-current="item === current ? 'page' : undefined"
           :aria-label="t('pagination.goTo', { page: item })"
@@ -131,7 +131,7 @@ function submitJump(): void {
 
       <button
         type="button"
-        class="pagination__btn pagination__step"
+        class="btn btn--icon"
         :disabled="nextDisabled"
         :aria-label="t('pagination.next')"
         :title="t('pagination.next')"
@@ -144,16 +144,18 @@ function submitJump(): void {
     <form v-if="showJump" class="pagination__jump" @submit.prevent="submitJump">
       <label class="pagination__jump-label">
         <span>{{ t('pagination.jump') }}</span>
-        <input
-          v-model="jumpValue"
-          class="tabular"
-          type="text"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          :placeholder="String(current)"
-          :disabled="isDisabled"
-          :aria-label="t('pagination.jumpLabel', { total })"
-        />
+        <span class="field pagination__field">
+          <input
+            v-model="jumpValue"
+            class="tabular"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            :placeholder="String(current)"
+            :disabled="isDisabled"
+            :aria-label="t('pagination.jumpLabel', { total })"
+          />
+        </span>
         <span class="tabular">/ {{ total }}</span>
       </label>
     </form>
@@ -175,39 +177,20 @@ function submitJump(): void {
   gap: 0.25rem;
 }
 
-.pagination__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.25rem;
-  height: 2.25rem;
+/* Page numbers are ghost buttons; only the current page is filled. */
+.pagination__num {
+  min-width: var(--control-h);
   padding: 0 0.5rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
   color: var(--ink-soft);
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
+  font-weight: 400;
 }
 
-.pagination__btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.35;
-}
-
-.pagination__btn.is-current {
+.pagination__num.is-current {
   background: var(--ink);
   color: var(--bg);
   font-weight: 600;
   cursor: default;
   opacity: 1;
-}
-
-.pagination__step {
-  border-color: var(--border);
 }
 
 .pagination__ellipsis {
@@ -224,24 +207,13 @@ function submitJump(): void {
   font-size: 0.8125rem;
 }
 
-.pagination__jump input {
+.pagination__field {
   width: 4rem;
-  height: 2.25rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--border);
+  height: var(--control-h);
   border-radius: var(--radius-sm);
-  outline: none;
-  background: var(--surface);
-  color: var(--ink);
+}
+
+.pagination__field input {
   text-align: center;
-  font-size: 0.875rem;
-}
-
-.pagination__jump input:focus {
-  border-color: var(--ink-soft);
-}
-
-.pagination__jump input::placeholder {
-  color: var(--faint);
 }
 </style>

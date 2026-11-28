@@ -7,9 +7,12 @@ import AppHeader from './components/AppHeader.vue'
 import LocaleSelect from './components/LocaleSelect.vue'
 import ThemeSelect from './components/ThemeSelect.vue'
 import { isLocale, localeStorageKey } from './i18n'
+import { useTheme } from './lib/theme'
 
 const { locale } = useI18n()
 const route = useRoute()
+// Apply the stored theme on every page, not only where a theme switcher is mounted.
+useTheme()
 
 watch(
   locale,

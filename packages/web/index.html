@@ -24,13 +24,19 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Web fonts load without blocking first paint; the system fallbacks render meanwhile. -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
+    <!-- Only the two glyphs of the brand mark. -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700&text=%E8%AA%AD%E3%81%BF&display=block"
+      href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700&text=%E8%AA%AD%E3%81%BF&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
   </head>
   <body>

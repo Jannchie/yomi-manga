@@ -126,7 +126,7 @@ function handleBrandClick(event: MouseEvent): void {
   color: var(--ink);
 }
 
-.brand .brand__mark {
+.brand__mark {
   font-family: var(--font-brand);
   font-size: 1.375rem;
   font-weight: 700;

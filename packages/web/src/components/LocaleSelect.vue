@@ -12,11 +12,11 @@ import UiSelect from './ui/UiSelect.vue'
 const { locale, t } = useI18n()
 
 // Each language is named in its own script so it stays recognisable whatever the UI language is.
-const options = computed<UiSelectOption<Locale>[]>(() => [
+const options: UiSelectOption<Locale>[] = [
   { value: 'zh', label: '简体中文', lang: 'zh-Hans' },
   { value: 'ja', label: '日本語', lang: 'ja' },
   { value: 'en', label: 'English', lang: 'en' },
-])
+]
 
 const value = computed<Locale>({
   get: () => (isLocale(locale.value) ? locale.value : 'en'),
@@ -27,11 +27,5 @@ const value = computed<Locale>({
 </script>
 
 <template>
-  <UiSelect
-    v-model="value"
-    :options="options"
-    :label="t('locale.label')"
-    :icon="IconLanguages"
-    icon-only
-  />
+  <UiSelect v-model="value" :options="options" :label="t('locale.label')" :icon="IconLanguages" />
 </template>

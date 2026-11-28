@@ -16,6 +16,7 @@ import {
   onClickOutside,
   onKeyStroke,
   useDebounceFn,
+  useEventListener,
   useFullscreen,
   useLocalStorage,
 } from '@vueuse/core'
@@ -37,6 +38,7 @@ import {
   updateMangaRating,
 } from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
+import { isPlainKey, markImageLoaded } from '../lib/dom'
 import { detectTextLang } from '../lib/text'
 
 type ErrorState = { message: string } | { key: 'invalidMangaId' | 'loadManga' }
@@ -54,17 +56,18 @@ const loading = ref(false)
 const error = ref<ErrorState | null>(null)
 const scrollElement = ref<Window | null>(null)
 const currentOffset = ref<number | null>(null)
-const loadedPages = ref<Record<number, boolean>>({})
 const ratingUpdating = ref(false)
 const ratingError = ref<string | null>(null)
-const coverLoaded = ref(false)
 
 const readerWidth = useLocalStorage<ReaderWidth>('yomi-reader-width', 'standard')
 const readerEl = ref<HTMLElement | null>(null)
 const waterfall = ref<InstanceType<typeof Waterfall> | null>(null)
-const scrollY = ref(0)
-const viewportHeight = ref(0)
+const progressEl = ref<HTMLElement | null>(null)
+/** Document offset of the first page; changes only on load and resize. */
 const readerTop = ref(0)
+/** The pages have scrolled up under the bar: show the title there instead of the brand. */
+const inReader = ref(false)
+const currentPageIndex = ref(0)
 const barHidden = ref(false)
 const jumpOpen = ref(false)
 const jumpRoot = ref<HTMLElement | null>(null)
@@ -72,9 +75,17 @@ const jumpValue = ref(1)
 const { isFullscreen, isSupported: fullscreenSupported, toggle: toggleFullscreen } = useFullscreen()
 
 const HASH_PREFIX = '#y='
-const READER_BAR_HEIGHT = 56
 let isActive = true
+// Scroll state lives outside Vue: it changes every frame, and only the discrete values
+// derived from it (inReader, currentPageIndex, barHidden) are reactive.
+let scrollPos = 0
 let lastScrollY = 0
+let viewportHeight = 0
+let headerHeight = 0
+let scrollFrame = 0
+/** Set while a scroll we started is running, so it doesn't count as the reader scrolling. */
+let programmaticScroll = false
+let programmaticTimer: ReturnType<typeof setTimeout> | undefined
 
 const waterfallItems = computed(() =>
   pages.value.map(page => ({ width: getPageRatio(page), height: 1 })),
@@ -117,36 +128,6 @@ const readerHeight = computed(() => {
   }
   return bottom
 })
-/** The pages have scrolled up under the bar: show the title there instead of the brand. */
-const inReader = computed(
-  () => pages.value.length > 0 && scrollY.value + READER_BAR_HEIGHT >= readerTop.value,
-)
-const currentPageIndex = computed(() => {
-  const offsets = pageOffsets.value
-  if (offsets.length === 0) {
-    return 0
-  }
-  const probe = scrollY.value + viewportHeight.value * 0.4 - readerTop.value
-  let low = 0
-  let high = offsets.length - 1
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2)
-    if ((offsets[mid] ?? 0) <= probe) {
-      low = mid
-    } else {
-      high = mid - 1
-    }
-  }
-  return low
-})
-const progress = computed(() => {
-  if (readerHeight.value <= 0) {
-    return 0
-  }
-  const read = scrollY.value + viewportHeight.value - readerTop.value
-  return Math.min(1, Math.max(0, read / readerHeight.value))
-})
-
 function updateDocumentTitle(): void {
   const resolvedTitle = mangaTitle.value?.trim()
   document.title = resolvedTitle
@@ -174,7 +155,6 @@ async function load(): Promise<void> {
   mangaTitle.value = null
   ratingError.value = null
   ratingUpdating.value = false
-  coverLoaded.value = false
 
   try {
     const [meta, pageData] = await Promise.all([fetchMangaMeta(mangaId), fetchMangaPages(mangaId)])
@@ -187,7 +167,6 @@ async function load(): Promise<void> {
 
     mangaType.value = meta.type
     mangaRating.value = typeof meta.rating === 'number' ? meta.rating : null
-    loadedPages.value = {}
     pages.value = pageData
   } catch (error_) {
     error.value = error_ instanceof Error ? { message: error_.message } : { key: 'loadManga' }
@@ -219,11 +198,41 @@ function readScrollY(): number {
   )
 }
 
+/** Reads layout; call on load and resize only, never per scroll event. */
 function measure(): void {
-  viewportHeight.value = window.innerHeight
-  scrollY.value = readScrollY()
+  viewportHeight = window.innerHeight
+  headerHeight = document.querySelector('.app-header')?.getBoundingClientRect().height ?? 0
+  scrollPos = readScrollY()
   if (readerEl.value) {
-    readerTop.value = readerEl.value.getBoundingClientRect().top + scrollY.value
+    readerTop.value = readerEl.value.getBoundingClientRect().top + scrollPos
+  }
+  syncScrollState()
+}
+
+/** Derives the reader state from scrollPos without reading layout. */
+function syncScrollState(): void {
+  inReader.value = pages.value.length > 0 && scrollPos + headerHeight >= readerTop.value
+
+  const offsets = pageOffsets.value
+  const probe = scrollPos + viewportHeight * 0.4 - readerTop.value
+  let low = 0
+  let high = offsets.length - 1
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if ((offsets[mid] ?? 0) <= probe) {
+      low = mid
+    } else {
+      high = mid - 1
+    }
+  }
+  currentPageIndex.value = Math.max(0, low)
+
+  // The progress bar is written straight to the element: it changes every frame and
+  // would otherwise re-render the header.
+  if (progressEl.value) {
+    const read = scrollPos + viewportHeight - readerTop.value
+    const progress = readerHeight.value > 0 ? read / readerHeight.value : 0
+    progressEl.value.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`
   }
 }
 
@@ -239,43 +248,60 @@ const scheduleAnchorUpdate = useDebounceFn(() => {
   }
 }, 150)
 
-function onScroll(): void {
+function onScrollFrame(): void {
+  scrollFrame = 0
   const y = readScrollY()
-  scrollY.value = y
+  scrollPos = y
   const delta = y - lastScrollY
   lastScrollY = y
+  syncScrollState()
 
-  // Tuck the bar away while reading downward; bring it back on any upward scroll.
-  if (y < 80 || y + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+  // Tuck the bar away while reading downward; bring it back on any upward scroll, at the
+  // top, and once the pages end.
+  const atEdge = y < 80 || y + viewportHeight >= readerTop.value + readerHeight.value
+  if (atEdge) {
     barHidden.value = false
-  } else if (delta > 6 && inReader.value) {
+  } else if (!programmaticScroll && delta > 6 && inReader.value) {
     barHidden.value = true
     jumpOpen.value = false
-  } else if (delta < -6) {
+  } else if (!programmaticScroll && delta < -6) {
     barHidden.value = false
   }
 
   scheduleAnchorUpdate()
 }
 
-function onResize(): void {
+useEventListener(
+  window,
+  'scroll',
+  () => {
+    scrollFrame ||= requestAnimationFrame(onScrollFrame)
+  },
+  { passive: true },
+)
+useEventListener(window, 'scrollend', () => {
+  // scrollend can arrive before the frame that handles the last scroll event; clear the
+  // flag a frame later so that frame still sees it.
+  requestAnimationFrame(() => {
+    programmaticScroll = false
+  })
+})
+useEventListener(window, 'resize', () => {
   measure()
   scheduleAnchorUpdate()
-}
+})
 
 onMounted(() => {
   scrollElement.value = globalThis.window
   lastScrollY = readScrollY()
   measure()
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onResize)
   void load()
 })
 
 onBeforeUnmount(() => {
   isActive = false
-  window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', onResize)
+  cancelAnimationFrame(scrollFrame)
+  clearTimeout(programmaticTimer)
 })
 
 watch([locale, mangaTitle], updateDocumentTitle, { immediate: true })
@@ -286,6 +312,9 @@ watch(
     void load()
   },
 )
+
+// Pages get their layout a frame after they render; keep the derived state in step.
+watch(readerHeight, syncScrollState)
 
 watch(readerWidth, async () => {
   await nextTick()
@@ -303,15 +332,8 @@ onClickOutside(jumpRoot, () => {
   jumpOpen.value = false
 })
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  )
-}
-
 onKeyStroke(['f', 'Escape'], event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) {
+  if (!isPlainKey(event)) {
     return
   }
   if (event.key === 'Escape') {
@@ -364,9 +386,14 @@ async function scrollToHash(hash: string): Promise<void> {
 }
 
 function scrollToOffset(offset: number, smooth = false): void {
-  // Programmatic jumps should not count as "reading downward" and hide the bar.
-  lastScrollY = offset
+  // Our own scrolls are not the reader scrolling: keep the bar out of the direction logic
+  // until the scroll settles (scrollend, or a timeout where it isn't supported).
+  programmaticScroll = true
   barHidden.value = false
+  clearTimeout(programmaticTimer)
+  programmaticTimer = setTimeout(() => {
+    programmaticScroll = false
+  }, 1000)
   if (smooth) {
     window.scrollTo({ top: offset, behavior: 'smooth' })
     return
@@ -493,10 +520,6 @@ function pageAspectRatio(page: MangaPage): string {
   return String(getPageRatio(page))
 }
 
-function markPageLoaded(id: number): void {
-  loadedPages.value = { ...loadedPages.value, [id]: true }
-}
-
 async function updateRating(nextRating: number | null): Promise<void> {
   if (ratingUpdating.value || nextRating === mangaRating.value) {
     return
@@ -527,7 +550,6 @@ async function updateRating(nextRating: number | null): Promise<void> {
 <template>
   <div class="viewer" :class="`is-width-${readerWidth}`">
     <AppHeader
-      class="reader-bar"
       :class="{ 'is-reading': inReader }"
       :hidden="barHidden"
       :brand-label="t('viewer.backToList')"
@@ -552,7 +574,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
             <span class="page-jump__total">/ {{ pages.length }}</span>
           </button>
           <Transition name="ui-pop">
-            <form v-if="jumpOpen" class="page-jump__panel" @submit.prevent="submitJump">
+            <form v-if="jumpOpen" class="popover page-jump__panel" @submit.prevent="submitJump">
               <div class="page-jump__head">
                 <span>{{ t('viewer.jumpToPage') }}</span>
                 <span class="tabular page-jump__value">{{ jumpValue }} / {{ pages.length }}</span>
@@ -582,7 +604,6 @@ async function updateRating(nextRating: number | null): Promise<void> {
           :options="readerWidthOptions"
           :label="t('viewer.width.label')"
           :icon="IconLayoutColumns"
-          icon-only
         />
         <button
           v-if="fullscreenSupported"
@@ -596,15 +617,11 @@ async function updateRating(nextRating: number | null): Promise<void> {
         </button>
         <ThemeSelect />
       </template>
-      <div
-        class="reader-bar__progress"
-        :style="{ transform: `scaleX(${progress})` }"
-        aria-hidden="true"
-      />
+      <div ref="progressEl" class="reader-bar__progress" aria-hidden="true" />
     </AppHeader>
 
     <section class="detail" :aria-busy="loading">
-      <div v-if="errorMessage" class="detail__error" role="alert">
+      <div v-if="errorMessage" class="notice notice--error" role="alert">
         <JIcon :icon="IconAlertCircle" />
         <span>{{ errorMessage }}</span>
         <RouterLink to="/" class="btn">
@@ -613,20 +630,16 @@ async function updateRating(nextRating: number | null): Promise<void> {
       </div>
 
       <div v-else class="detail__grid">
-        <div class="detail__cover">
-          <div
-            v-if="loading || (coverPath && !coverLoaded)"
-            class="manga-placeholder absolute inset-0"
-          />
+        <div class="cover-frame detail__cover">
           <img
             v-if="coverPath"
+            :key="coverPath"
             :src="coverImageUrl(coverPath)"
             :srcset="coverImageSrcSet(coverPath)"
             :alt="t('list.coverAlt', { title: mangaTitle ?? '' })"
-            class="manga-image"
-            :class="{ 'is-loaded': coverLoaded }"
-            @load="coverLoaded = true"
-            @error="coverLoaded = true"
+            class="cover-img manga-image"
+            @load="markImageLoaded"
+            @error="markImageLoaded"
           />
         </div>
 
@@ -641,7 +654,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
           </template>
           <template v-else>
             <RouterLink
-              v-if="mangaTypeLabel && mangaType"
+              v-if="mangaTypeLabel"
               class="detail__category"
               :to="{ path: '/', query: { type: mangaType } }"
             >
@@ -712,18 +725,18 @@ async function updateRating(nextRating: number | null): Promise<void> {
         :scroll-element="scrollElement"
       >
         <div v-for="(page, index) in pages" :key="page.id" class="reader__page">
-          <div class="relative w-full" :style="{ aspectRatio: pageAspectRatio(page) }">
-            <div v-if="!loadedPages[page.id]" class="reader__placeholder">
+          <div class="reader__frame" :style="{ aspectRatio: pageAspectRatio(page) }">
+            <div class="reader__placeholder">
               <span class="tabular">{{ index + 1 }}</span>
             </div>
             <img
               :src="buildImageUrl(page.path)"
               :alt="t('viewer.pageAlt', { index: index + 1 })"
-              class="manga-image relative z-10 h-full w-full object-contain"
+              class="manga-image reader__img"
               loading="lazy"
               decoding="async"
-              @load="markPageLoaded(page.id)"
-              @error="markPageLoaded(page.id)"
+              @load="markImageLoaded"
+              @error="markImageLoaded"
             />
           </div>
         </div>
@@ -753,11 +766,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
 
 <style scoped>
 .viewer {
-  /*
-   * One column for the whole viewer: the bar, the detail block and the pages share
-   * the same left and right edges. Icon buttons are 36px around an 18px glyph, so the
-   * bar is widened by that 9px inset to put the glyphs (not the hit areas) on the edges.
-   */
+  /* The detail block and the pages share one column; the page-width setting moves both. */
   --col-max: 960px;
   --column: min(100% - 2 * var(--gutter), var(--col-max));
   --reader-max: 960px;
@@ -804,6 +813,13 @@ async function updateRating(nextRating: number | null): Promise<void> {
   opacity: 1;
 }
 
+/* Re-blurring full-page artwork every frame is costly; use a plain scrim while reading. */
+.is-reading::before {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 @media (max-width: 639px) {
   .reader-bar__width {
     display: none;
@@ -832,19 +848,10 @@ async function updateRating(nextRating: number | null): Promise<void> {
 }
 
 .page-jump__panel {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  right: 0;
-  z-index: 60;
   display: grid;
   gap: 0.875rem;
   width: min(18rem, calc(100vw - 1.5rem));
   padding: 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-md);
-  transform-origin: top right;
 }
 
 .page-jump__head {
@@ -957,44 +964,9 @@ async function updateRating(nextRating: number | null): Promise<void> {
   }
 }
 
-.detail__error {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid color-mix(in oklab, var(--danger) 35%, var(--border));
-  border-radius: var(--radius-md);
-  color: var(--danger);
-  font-size: 0.875rem;
-}
-
-.detail__error span {
-  flex: 1;
-}
-
 .detail__cover {
   grid-area: cover;
-  position: relative;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
   box-shadow: var(--shadow-md);
-}
-
-.detail__cover img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 240ms ease;
-}
-
-.detail__cover img.is-loaded {
-  opacity: 1;
 }
 
 .detail__head,
@@ -1143,6 +1115,24 @@ async function updateRating(nextRating: number | null): Promise<void> {
   animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
+.reader__frame {
+  position: relative;
+  width: 100%;
+}
+
+.reader__img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Loading state is a class on the image, so a loaded page re-renders nothing. */
+.reader__frame:has(> .reader__img.is-loaded) .reader__placeholder {
+  display: none;
+}
+
 .reader-empty {
   max-width: 72rem;
   margin: 0 auto;
@@ -1182,18 +1172,5 @@ async function updateRating(nextRating: number | null): Promise<void> {
   justify-content: center;
   gap: 0.5rem;
   margin-top: 1rem;
-}
-
-.ui-pop-enter-active,
-.ui-pop-leave-active {
-  transition:
-    opacity 140ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.ui-pop-enter-from,
-.ui-pop-leave-to {
-  opacity: 0;
-  transform: scale(0.97) translateY(-4px);
 }
 </style>

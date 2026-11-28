@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string | number">
 import type { Icon } from '@jannchie/icons'
 
-import { IconCheck, IconChevronDown } from '@jannchie/icons'
+import { IconCheck } from '@jannchie/icons'
 import { JIcon } from '@jannchie/icons-vue'
 import { onClickOutside } from '@vueuse/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
@@ -9,28 +9,17 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 export interface UiSelectOption<V> {
   value: V
   label: string
-  hint?: string
   icon?: Icon<string>
   lang?: string
 }
 
-const props = withDefaults(
-  defineProps<{
-    options: UiSelectOption<T>[]
-    label: string
-    icon?: Icon<string>
-    /** Show only the icon in the trigger (label stays accessible). */
-    iconOnly?: boolean
-    align?: 'start' | 'end'
-    placement?: 'bottom' | 'top'
-  }>(),
-  {
-    icon: undefined,
-    iconOnly: false,
-    align: 'end',
-    placement: 'bottom',
-  },
-)
+/** An icon button that opens a listbox. The label is announced and shown as the menu heading. */
+const props = defineProps<{
+  options: UiSelectOption<T>[]
+  label: string
+  /** Trigger icon when the selected option has none of its own. */
+  icon?: Icon<string>
+}>()
 
 const model = defineModel<T>({ required: true })
 
@@ -143,22 +132,17 @@ function onListKeydown(event: KeyboardEvent): void {
     <button
       ref="trigger"
       type="button"
-      class="btn btn--ghost ui-select__trigger"
-      :class="{ 'btn--icon': iconOnly, 'is-open': open }"
+      class="btn btn--ghost btn--icon ui-select__trigger"
+      :class="{ 'is-open': open }"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-controls="listboxId"
-      :aria-label="iconOnly ? `${label}: ${selected?.label ?? ''}` : undefined"
-      :title="iconOnly ? label : undefined"
+      :aria-label="`${label}: ${selected?.label ?? ''}`"
+      :title="label"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <JIcon v-if="triggerIcon" :icon="triggerIcon" :size="18" />
-      <template v-if="!iconOnly">
-        <span class="sr-only">{{ label }}:</span>
-        <span class="ui-select__value" :lang="selected?.lang">{{ selected?.label }}</span>
-        <JIcon :icon="IconChevronDown" :size="14" class="ui-select__chevron" />
-      </template>
+      <JIcon v-if="triggerIcon" :icon="triggerIcon" />
     </button>
 
     <Transition name="ui-pop">
@@ -166,8 +150,7 @@ function onListKeydown(event: KeyboardEvent): void {
         v-if="open"
         :id="listboxId"
         ref="listbox"
-        class="ui-select__menu"
-        :class="[`is-${align}`, `is-${placement}`]"
+        class="popover ui-select__menu"
         role="listbox"
         tabindex="-1"
         :aria-label="label"
@@ -189,9 +172,6 @@ function onListKeydown(event: KeyboardEvent): void {
         >
           <JIcon v-if="option.icon" :icon="option.icon" :size="16" class="ui-select__option-icon" />
           <span class="ui-select__option-label" :lang="option.lang">{{ option.label }}</span>
-          <span v-if="option.hint && option.hint !== option.label" class="ui-select__hint">{{
-            option.hint
-          }}</span>
           <JIcon :icon="IconCheck" :size="16" class="ui-select__check" />
         </li>
       </ul>
@@ -206,13 +186,7 @@ function onListKeydown(event: KeyboardEvent): void {
 }
 
 .ui-select__trigger {
-  gap: 0.35rem;
-  padding: 0 0.6rem;
   color: var(--ink-soft);
-}
-
-.ui-select__trigger.btn--icon {
-  padding: 0;
 }
 
 .ui-select__trigger.is-open {
@@ -220,51 +194,14 @@ function onListKeydown(event: KeyboardEvent): void {
   color: var(--ink);
 }
 
-.ui-select__value {
-  font-weight: 500;
-}
-
-.ui-select__chevron {
-  color: var(--faint);
-  transition: transform 160ms var(--ease-out);
-}
-
-.is-open .ui-select__chevron {
-  transform: rotate(180deg);
-}
-
 .ui-select__menu {
-  position: absolute;
-  z-index: 60;
   min-width: 11rem;
   max-height: min(22rem, 70vh);
   overflow-y: auto;
   margin: 0;
   padding: 0.3rem;
   list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-md);
   outline: none;
-}
-
-.ui-select__menu.is-bottom {
-  top: calc(100% + 0.4rem);
-  transform-origin: top;
-}
-
-.ui-select__menu.is-top {
-  bottom: calc(100% + 0.4rem);
-  transform-origin: bottom;
-}
-
-.ui-select__menu.is-end {
-  right: 0;
-}
-
-.ui-select__menu.is-start {
-  left: 0;
 }
 
 .ui-select__heading {
@@ -305,11 +242,6 @@ function onListKeydown(event: KeyboardEvent): void {
   flex: 1;
 }
 
-.ui-select__hint {
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-
 .ui-select__check {
   color: var(--accent);
   visibility: hidden;
@@ -317,23 +249,5 @@ function onListKeydown(event: KeyboardEvent): void {
 
 .ui-select__option[aria-selected='true'] .ui-select__check {
   visibility: visible;
-}
-
-.ui-pop-enter-active,
-.ui-pop-leave-active {
-  transition:
-    opacity 140ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.ui-pop-enter-from,
-.ui-pop-leave-to {
-  opacity: 0;
-  transform: scale(0.97) translateY(-4px);
-}
-
-.is-top.ui-pop-enter-from,
-.is-top.ui-pop-leave-to {
-  transform: scale(0.97) translateY(4px);
 }
 </style>
