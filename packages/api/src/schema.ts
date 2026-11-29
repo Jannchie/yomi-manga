@@ -13,6 +13,8 @@ export const mangaMeta = sqliteTable(
     rating: integer('rating'),
     /** arthash placeholder of the cover (page 0), base64url; see lib/cover-hash.ts. */
     coverHash: text('cover_hash'),
+    /** When the manga landed in the library: mtime of its first image, in ms. */
+    ingestedAt: integer('ingested_at'),
   },
   table => ({
     slugIndex: uniqueIndex('manga_meta_slug_idx').on(table.slug),

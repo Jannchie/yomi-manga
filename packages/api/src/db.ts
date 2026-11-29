@@ -17,7 +17,8 @@ sqlite.exec(`
     meta TEXT,
     published_at INTEGER,
     rating INTEGER,
-    cover_hash TEXT
+    cover_hash TEXT,
+    ingested_at INTEGER
   );
   CREATE TABLE IF NOT EXISTS manga_data (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,7 +65,17 @@ if (!metaColumnNames.has('cover_hash')) {
   sqlite.exec('ALTER TABLE manga_meta ADD COLUMN cover_hash TEXT')
 }
 
+if (!metaColumnNames.has('ingested_at')) {
+  sqlite.exec('ALTER TABLE manga_meta ADD COLUMN ingested_at INTEGER')
+}
+
 sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS manga_meta_slug_idx ON manga_meta (slug)')
+// Matches the list order in routes/manga.ts so a page is read straight off the index.
+sqlite.exec(`
+  CREATE INDEX IF NOT EXISTS manga_meta_list_order_idx ON manga_meta (
+    ingested_at IS NULL, ingested_at DESC, published_at IS NULL, published_at DESC, id DESC
+  )
+`)
 
 const dataColumns = sqlite.prepare("PRAGMA table_info('manga_data')").all() as Array<{
   name: string
