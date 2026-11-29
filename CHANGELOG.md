@@ -1,3 +1,16 @@
+## v0.3.7
+
+[v0.3.6...v0.3.7](https://github.com/Jannchie/yomi-manga/compare/v0.3.6...v0.3.7)
+
+### :sparkles: Features
+
+- **api**: 记录作品的收录时间 `manga_meta.ingested_at`（入库时取第一张图片的 mtime，之后重新同步不覆盖），列表默认按收录时间倒序，再按发布时间、id 倒序，并加了对应索引；列表和详情接口返回 `ingestedAt`、`publishedAt` - By [Jannchie](mailto:jannchie@gmail.com) in [cc8a3b4](https://github.com/Jannchie/yomi-manga/commit/cc8a3b4)
+- **web**: 作品卡片显示收录日期，阅读页的作品信息显示收录日期和发布日期 - By [Jannchie](mailto:jannchie@gmail.com) in [9f0ccb6](https://github.com/Jannchie/yomi-manga/commit/9f0ccb6)
+
+### :wrench: Chores
+
+- 新增一次性脚本 `scripts/backfill-ingested-at.py`，用第一张图片的 mtime 为存量作品补收录时间 - By [Jannchie](mailto:jannchie@gmail.com) in [7f1e403](https://github.com/Jannchie/yomi-manga/commit/7f1e403)
+
 ## v0.3.6
 
 [v0.3.5...v0.3.6](https://github.com/Jannchie/yomi-manga/compare/v0.3.5...v0.3.6)
