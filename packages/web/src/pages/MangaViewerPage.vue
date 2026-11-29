@@ -26,6 +26,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Waterfall } from 'vue-wf'
 
 import AppHeader from '../components/AppHeader.vue'
+import CoverPlaceholder from '../components/CoverPlaceholder.vue'
 import StarRating from '../components/StarRating.vue'
 import ThemeSelect from '../components/ThemeSelect.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
@@ -53,6 +54,7 @@ const mangaTitle = ref<string | null>(null)
 const mangaTags = ref<string[] | null>(null)
 const mangaType = ref<string | null>(null)
 const mangaRating = ref<number | null>(null)
+const coverHash = ref<string | null>(null)
 const loading = ref(false)
 const error = ref<ErrorState | null>(null)
 const scrollElement = ref<Window | null>(null)
@@ -148,6 +150,7 @@ async function load(): Promise<void> {
     mangaTags.value = null
     mangaType.value = null
     mangaRating.value = null
+    coverHash.value = null
     ratingError.value = null
     ratingUpdating.value = false
     loading.value = false
@@ -171,6 +174,7 @@ async function load(): Promise<void> {
 
     mangaType.value = meta.type
     mangaRating.value = typeof meta.rating === 'number' ? meta.rating : null
+    coverHash.value = meta.coverHash ?? null
     currentPageIndex.value = 0
     pages.value = pageData
   } catch (error_) {
@@ -179,6 +183,7 @@ async function load(): Promise<void> {
     mangaTags.value = null
     mangaType.value = null
     mangaRating.value = null
+    coverHash.value = null
   } finally {
     loading.value = false
   }
@@ -636,6 +641,7 @@ async function updateRating(nextRating: number | null): Promise<void> {
 
       <div v-else class="detail__grid">
         <div class="cover-frame detail__cover">
+          <CoverPlaceholder v-if="coverPath" :hash="coverHash" />
           <img
             v-if="coverPath"
             :key="coverPath"
