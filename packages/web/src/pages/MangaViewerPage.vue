@@ -39,6 +39,7 @@ import {
   updateMangaRating,
 } from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
+import { formatDate, isoDate } from '../lib/date'
 import { isPlainKey, markImageLoaded } from '../lib/dom'
 import { detectTextLang } from '../lib/text'
 import { usePagePreloader } from '../composables/usePagePreloader'
@@ -55,6 +56,8 @@ const mangaTags = ref<string[] | null>(null)
 const mangaType = ref<string | null>(null)
 const mangaRating = ref<number | null>(null)
 const coverHash = ref<string | null>(null)
+const ingestedAt = ref<number | null>(null)
+const publishedAt = ref<number | null>(null)
 const loading = ref(false)
 const error = ref<ErrorState | null>(null)
 const scrollElement = ref<Window | null>(null)
@@ -115,6 +118,16 @@ const errorMessage = computed(() => {
   }
   return t('errors.loadManga')
 })
+const dateFacts = computed(() =>
+  [
+    { key: 'ingestedAt', label: t('viewer.ingestedAt'), value: ingestedAt.value },
+    { key: 'publishedAt', label: t('viewer.publishedAt'), value: publishedAt.value },
+  ].flatMap(fact =>
+    typeof fact.value === 'number'
+      ? [{ ...fact, text: formatDate(fact.value, locale.value), iso: isoDate(fact.value) }]
+      : [],
+  ),
+)
 const pageCountLabel = computed(() =>
   t('viewer.pageCount', { count: pages.value.length }, pages.value.length),
 )
@@ -151,6 +164,8 @@ async function load(): Promise<void> {
     mangaType.value = null
     mangaRating.value = null
     coverHash.value = null
+    ingestedAt.value = null
+    publishedAt.value = null
     ratingError.value = null
     ratingUpdating.value = false
     loading.value = false
@@ -175,6 +190,8 @@ async function load(): Promise<void> {
     mangaType.value = meta.type
     mangaRating.value = typeof meta.rating === 'number' ? meta.rating : null
     coverHash.value = meta.coverHash ?? null
+    ingestedAt.value = meta.ingestedAt ?? null
+    publishedAt.value = meta.publishedAt ?? null
     currentPageIndex.value = 0
     pages.value = pageData
   } catch (error_) {
@@ -184,6 +201,8 @@ async function load(): Promise<void> {
     mangaType.value = null
     mangaRating.value = null
     coverHash.value = null
+    ingestedAt.value = null
+    publishedAt.value = null
   } finally {
     loading.value = false
   }
@@ -682,6 +701,12 @@ async function updateRating(nextRating: number | null): Promise<void> {
             <dt>{{ t('viewer.length') }}</dt>
             <dd class="tabular">
               {{ pageCountLabel }}
+            </dd>
+          </div>
+          <div v-for="fact in dateFacts" :key="fact.key">
+            <dt>{{ fact.label }}</dt>
+            <dd class="tabular">
+              <time :datetime="fact.iso">{{ fact.text }}</time>
             </dd>
           </div>
           <div>

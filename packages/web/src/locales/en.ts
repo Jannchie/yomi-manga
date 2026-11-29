@@ -30,6 +30,7 @@ const messages = {
     coverAlt: '{title} cover',
     searchPlaceholder: 'Search title or tag',
     searchLabel: 'Search manga',
+    ingestedOn: 'Added {date}',
   },
   viewer: {
     backToList: 'Back to list',
@@ -37,6 +38,8 @@ const messages = {
     pageAlt: 'Page {index}',
     pageCount: '{count} page | {count} pages',
     length: 'Length',
+    ingestedAt: 'Added',
+    publishedAt: 'Published',
     startReading: 'Start reading',
     jumpToPage: 'Go to page',
     go: 'Go',

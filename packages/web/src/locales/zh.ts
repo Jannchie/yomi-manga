@@ -30,6 +30,7 @@ const messages = {
     coverAlt: '《{title}》封面',
     searchPlaceholder: '搜索标题或标签',
     searchLabel: '搜索漫画',
+    ingestedOn: '收录于 {date}',
   },
   viewer: {
     backToList: '返回列表',
@@ -37,6 +38,8 @@ const messages = {
     pageAlt: '第 {index} 页',
     pageCount: '{count} 页',
     length: '篇幅',
+    ingestedAt: '收录日期',
+    publishedAt: '发布日期',
     startReading: '开始阅读',
     jumpToPage: '跳转到页',
     go: '跳转',
