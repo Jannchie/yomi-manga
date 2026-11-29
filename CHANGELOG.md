@@ -2,7 +2,7 @@
 
 [v0.3.5...v0.3.6](https://github.com/Jannchie/yomi-manga/compare/v0.3.5...v0.3.6)
 
-### :rocket: Features
+### :sparkles: Features
 
 - **api**: 入库时为每本作品的封面计算 arthash 占位（圆形 24 个，102 字节），存入 `manga_meta.cover_hash`，列表和详情接口返回 `coverHash`；旧数据库启动时自动加列 - By [Jannchie](mailto:jannchie@gmail.com) in [0a533e0](https://github.com/Jannchie/yomi-manga/commit/0a533e0)
 - **web**: 列表页和阅读页的封面在加载完成前先显示 arthash 解码出的占位，加载完再淡入真图 - By [Jannchie](mailto:jannchie@gmail.com) in [be98955](https://github.com/Jannchie/yomi-manga/commit/be98955)
