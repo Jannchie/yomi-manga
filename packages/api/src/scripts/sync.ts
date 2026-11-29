@@ -3,10 +3,11 @@ import type { Dirent } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { imageSizeFromFile } from 'image-size/fromFile'
 
 import { db } from '../db.js'
+import { computeCoverHash } from '../lib/cover-hash.js'
 import { mangaData, mangaMeta } from '../schema.js'
 
 type MangaMetaPayload = Record<string, unknown>
@@ -24,6 +25,7 @@ interface MangaEntry {
   tagsJson: string | null
   metaJson: string | null
   publishedAt: number | null
+  coverHash: string | null
   pages: Array<{
     path: string
     pageIndex: number
@@ -31,6 +33,11 @@ interface MangaEntry {
     height: number | null
     ratio: number | null
   }>
+}
+
+interface ExistingManga {
+  pageCount: number
+  hasCoverHash: boolean
 }
 
 interface ExistingPageSize {
@@ -93,15 +100,18 @@ async function run(options: SyncOptions): Promise<void> {
     .toSorted((a, b) => collator.compare(a, b))
 
   const processedSlugs: string[] = []
-  const existingPageCounts = loadExistingPageCounts()
+  const existingManga = loadExistingManga()
 
   for (const dirName of directories) {
     const dirPath = path.resolve(options.root, dirName)
     const slug = normalizeRelative(options.root, dirPath)
     const { files, imageNames } = await readMangaDirectory(dirPath)
-    const existingPageCount = existingPageCounts.get(slug)
-    if (existingPageCount !== undefined && existingPageCount === imageNames.length) {
+    const existing = existingManga.get(slug)
+    if (existing !== undefined && existing.pageCount === imageNames.length) {
       processedSlugs.push(slug)
+      if (!existing.hasCoverHash && existing.pageCount > 0) {
+        await fillMissingCoverHash(options.root, slug)
+      }
       console.info(`Skipped ${slug} (page count unchanged: ${imageNames.length})`)
       continue
     }
@@ -173,6 +183,8 @@ async function scanManga(
     })
   }
 
+  const coverHash = pages[0] ? await computeCoverHash(path.resolve(root, pages[0].path)) : null
+
   return {
     slug,
     title,
@@ -180,6 +192,7 @@ async function scanManga(
     tagsJson,
     metaJson,
     publishedAt,
+    coverHash,
     pages,
   }
 }
@@ -429,6 +442,7 @@ async function upsertManga(entry: MangaEntry): Promise<void> {
             tags: entry.tagsJson,
             meta: entry.metaJson,
             publishedAt: entry.publishedAt,
+            coverHash: entry.coverHash,
           })
           .run().lastInsertRowid,
       )
@@ -441,6 +455,7 @@ async function upsertManga(entry: MangaEntry): Promise<void> {
         tags: entry.tagsJson,
         meta: entry.metaJson,
         publishedAt: entry.publishedAt,
+        coverHash: entry.coverHash,
       })
       .where(eq(mangaMeta.id, mangaId))
       .run()
@@ -463,22 +478,41 @@ async function upsertManga(entry: MangaEntry): Promise<void> {
   }
 }
 
-function loadExistingPageCounts(): Map<string, number> {
+function loadExistingManga(): Map<string, ExistingManga> {
   const rows = db
     .select({
       slug: mangaMeta.slug,
       count: sql<number>`count(${mangaData.id})`,
+      hasCoverHash: sql<number>`${mangaMeta.coverHash} IS NOT NULL`,
     })
     .from(mangaMeta)
     .leftJoin(mangaData, eq(mangaMeta.id, mangaData.mangaId))
     .groupBy(mangaMeta.slug)
-    .all() as Array<{ slug: string; count: number }>
+    .all() as Array<{ slug: string; count: number; hasCoverHash: number }>
 
-  const map = new Map<string, number>()
+  const map = new Map<string, ExistingManga>()
   for (const row of rows) {
-    map.set(row.slug, row.count)
+    map.set(row.slug, { pageCount: row.count, hasCoverHash: row.hasCoverHash === 1 })
   }
   return map
+}
+
+/** Unchanged manga synced before cover hashes existed get one computed from their stored cover. */
+async function fillMissingCoverHash(root: string, slug: string): Promise<void> {
+  const cover = db
+    .select({ mangaId: mangaMeta.id, path: mangaData.path })
+    .from(mangaMeta)
+    .innerJoin(mangaData, eq(mangaMeta.id, mangaData.mangaId))
+    .where(and(eq(mangaMeta.slug, slug), eq(mangaData.pageIndex, 0)))
+    .all()[0]
+  if (!cover) {
+    return
+  }
+
+  const coverHash = await computeCoverHash(path.resolve(root, cover.path))
+  if (coverHash) {
+    db.update(mangaMeta).set({ coverHash }).where(eq(mangaMeta.id, cover.mangaId)).run()
+  }
 }
 
 function loadExistingPageSizes(slug: string): Map<string, ExistingPageSize> {

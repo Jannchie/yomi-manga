@@ -47,6 +47,7 @@ mangaRoutes.get('/manga', c => {
       type: mangaMeta.type,
       tags: mangaMeta.tags,
       rating: mangaMeta.rating,
+      coverHash: mangaMeta.coverHash,
     })
     .from(mangaMeta)
     .orderBy(sql`${mangaMeta.publishedAt} IS NULL`, desc(mangaMeta.publishedAt), desc(mangaMeta.id))
@@ -59,6 +60,7 @@ mangaRoutes.get('/manga', c => {
     type: string | null
     tags: string | null
     rating: number | null
+    coverHash: string | null
   }>
 
   const mangaIds = metaRows.map(row => row.id)
@@ -79,6 +81,7 @@ mangaRoutes.get('/manga', c => {
     id: row.id,
     title: row.title,
     coverPath: coverMap.get(row.id) ?? null,
+    coverHash: row.coverHash,
     type: row.type,
     tags: parseTags(row.tags),
     rating: row.rating,
@@ -158,6 +161,7 @@ mangaRoutes.get('/manga/:id', c => {
       tags: mangaMeta.tags,
       meta: mangaMeta.meta,
       rating: mangaMeta.rating,
+      coverHash: mangaMeta.coverHash,
     })
     .from(mangaMeta)
     .where(eq(mangaMeta.id, mangaId))
