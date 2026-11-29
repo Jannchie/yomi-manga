@@ -1,3 +1,11 @@
+## v0.3.8
+
+[v0.3.7...v0.3.8](https://github.com/Jannchie/yomi-manga/compare/v0.3.7...v0.3.8)
+
+### :sparkles: Features
+
+- **web**: 中文界面的 `COSPLAY` 分类改名为「写真」；为英文同人志、英文单行本、英文短篇杂志、中文 3D 漫画、其他 3D 漫画补上中日英三种语言的名称 - By [Jannchie](mailto:jannchie@gmail.com) in [b14fdc9](https://github.com/Jannchie/yomi-manga/commit/b14fdc9)
+
 ## v0.3.7
 
 [v0.3.6...v0.3.7](https://github.com/Jannchie/yomi-manga/compare/v0.3.6...v0.3.7)
