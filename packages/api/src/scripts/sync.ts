@@ -1,6 +1,6 @@
 import type { Dirent } from 'node:fs'
 
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { and, eq, inArray, sql } from 'drizzle-orm'
@@ -26,6 +26,7 @@ interface MangaEntry {
   metaJson: string | null
   publishedAt: number | null
   coverHash: string | null
+  ingestedAt: number | null
   pages: Array<{
     path: string
     pageIndex: number
@@ -38,6 +39,7 @@ interface MangaEntry {
 interface ExistingManga {
   pageCount: number
   hasCoverHash: boolean
+  hasIngestedAt: boolean
 }
 
 interface ExistingPageSize {
@@ -109,8 +111,8 @@ async function run(options: SyncOptions): Promise<void> {
     const existing = existingManga.get(slug)
     if (existing !== undefined && existing.pageCount === imageNames.length) {
       processedSlugs.push(slug)
-      if (!existing.hasCoverHash && existing.pageCount > 0) {
-        await fillMissingCoverHash(options.root, slug)
+      if ((!existing.hasCoverHash || !existing.hasIngestedAt) && existing.pageCount > 0) {
+        await fillMissingCoverInfo(options.root, slug, existing)
       }
       console.info(`Skipped ${slug} (page count unchanged: ${imageNames.length})`)
       continue
@@ -183,7 +185,9 @@ async function scanManga(
     })
   }
 
-  const coverHash = pages[0] ? await computeCoverHash(path.resolve(root, pages[0].path)) : null
+  const coverPath = pages[0] ? path.resolve(root, pages[0].path) : null
+  const coverHash = coverPath ? await computeCoverHash(coverPath) : null
+  const ingestedAt = coverPath ? await readIngestedAt(coverPath) : null
 
   return {
     slug,
@@ -193,6 +197,7 @@ async function scanManga(
     metaJson,
     publishedAt,
     coverHash,
+    ingestedAt,
     pages,
   }
 }
@@ -443,6 +448,7 @@ async function upsertManga(entry: MangaEntry): Promise<void> {
             meta: entry.metaJson,
             publishedAt: entry.publishedAt,
             coverHash: entry.coverHash,
+            ingestedAt: entry.ingestedAt,
           })
           .run().lastInsertRowid,
       )
@@ -456,6 +462,8 @@ async function upsertManga(entry: MangaEntry): Promise<void> {
         meta: entry.metaJson,
         publishedAt: entry.publishedAt,
         coverHash: entry.coverHash,
+        // The first sighting wins: a later re-sync (pages added, files touched) keeps the date.
+        ingestedAt: sql`COALESCE(${mangaMeta.ingestedAt}, ${entry.ingestedAt})`,
       })
       .where(eq(mangaMeta.id, mangaId))
       .run()
@@ -484,21 +492,30 @@ function loadExistingManga(): Map<string, ExistingManga> {
       slug: mangaMeta.slug,
       count: sql<number>`count(${mangaData.id})`,
       hasCoverHash: sql<number>`${mangaMeta.coverHash} IS NOT NULL`,
+      hasIngestedAt: sql<number>`${mangaMeta.ingestedAt} IS NOT NULL`,
     })
     .from(mangaMeta)
     .leftJoin(mangaData, eq(mangaMeta.id, mangaData.mangaId))
     .groupBy(mangaMeta.slug)
-    .all() as Array<{ slug: string; count: number; hasCoverHash: number }>
+    .all() as Array<{ slug: string; count: number; hasCoverHash: number; hasIngestedAt: number }>
 
   const map = new Map<string, ExistingManga>()
   for (const row of rows) {
-    map.set(row.slug, { pageCount: row.count, hasCoverHash: row.hasCoverHash === 1 })
+    map.set(row.slug, {
+      pageCount: row.count,
+      hasCoverHash: row.hasCoverHash === 1,
+      hasIngestedAt: row.hasIngestedAt === 1,
+    })
   }
   return map
 }
 
-/** Unchanged manga synced before cover hashes existed get one computed from their stored cover. */
-async function fillMissingCoverHash(root: string, slug: string): Promise<void> {
+/** Unchanged manga synced before these columns existed get them filled from their stored cover. */
+async function fillMissingCoverInfo(
+  root: string,
+  slug: string,
+  existing: ExistingManga,
+): Promise<void> {
   const cover = db
     .select({ mangaId: mangaMeta.id, path: mangaData.path })
     .from(mangaMeta)
@@ -509,9 +526,31 @@ async function fillMissingCoverHash(root: string, slug: string): Promise<void> {
     return
   }
 
-  const coverHash = await computeCoverHash(path.resolve(root, cover.path))
-  if (coverHash) {
-    db.update(mangaMeta).set({ coverHash }).where(eq(mangaMeta.id, cover.mangaId)).run()
+  const coverPath = path.resolve(root, cover.path)
+  const coverHash = existing.hasCoverHash ? null : await computeCoverHash(coverPath)
+  const ingestedAt = existing.hasIngestedAt ? null : await readIngestedAt(coverPath)
+  if (coverHash || ingestedAt) {
+    db.update(mangaMeta)
+      .set({
+        ...(coverHash ? { coverHash } : {}),
+        ...(ingestedAt ? { ingestedAt } : {}),
+      })
+      .where(eq(mangaMeta.id, cover.mangaId))
+      .run()
+  }
+}
+
+/**
+ * The first image's mtime is when the crawler downloaded the manga (uploads keep it); the
+ * directory's own mtime is useless on the B2 mount.
+ */
+async function readIngestedAt(filePath: string): Promise<number | null> {
+  try {
+    return Math.round((await stat(filePath)).mtimeMs)
+  } catch (error) {
+    console.warn(`Failed to stat cover: ${filePath}`)
+    console.warn(error)
+    return null
   }
 }
 

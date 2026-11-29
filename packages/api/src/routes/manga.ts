@@ -48,9 +48,18 @@ mangaRoutes.get('/manga', c => {
       tags: mangaMeta.tags,
       rating: mangaMeta.rating,
       coverHash: mangaMeta.coverHash,
+      ingestedAt: mangaMeta.ingestedAt,
+      publishedAt: mangaMeta.publishedAt,
     })
     .from(mangaMeta)
-    .orderBy(sql`${mangaMeta.publishedAt} IS NULL`, desc(mangaMeta.publishedAt), desc(mangaMeta.id))
+    // Newest additions first; keep in step with manga_meta_list_order_idx in db.ts.
+    .orderBy(
+      sql`${mangaMeta.ingestedAt} IS NULL`,
+      desc(mangaMeta.ingestedAt),
+      sql`${mangaMeta.publishedAt} IS NULL`,
+      desc(mangaMeta.publishedAt),
+      desc(mangaMeta.id),
+    )
   const metaRows = (whereClause ? baseMetaQuery.where(whereClause) : baseMetaQuery)
     .limit(pageSize)
     .offset((page - 1) * pageSize)
@@ -61,6 +70,8 @@ mangaRoutes.get('/manga', c => {
     tags: string | null
     rating: number | null
     coverHash: string | null
+    ingestedAt: number | null
+    publishedAt: number | null
   }>
 
   const mangaIds = metaRows.map(row => row.id)
@@ -82,6 +93,8 @@ mangaRoutes.get('/manga', c => {
     title: row.title,
     coverPath: coverMap.get(row.id) ?? null,
     coverHash: row.coverHash,
+    ingestedAt: row.ingestedAt,
+    publishedAt: row.publishedAt,
     type: row.type,
     tags: parseTags(row.tags),
     rating: row.rating,
@@ -162,6 +175,8 @@ mangaRoutes.get('/manga/:id', c => {
       meta: mangaMeta.meta,
       rating: mangaMeta.rating,
       coverHash: mangaMeta.coverHash,
+      ingestedAt: mangaMeta.ingestedAt,
+      publishedAt: mangaMeta.publishedAt,
     })
     .from(mangaMeta)
     .where(eq(mangaMeta.id, mangaId))
