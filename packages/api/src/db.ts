@@ -16,7 +16,8 @@ sqlite.exec(`
     tags TEXT,
     meta TEXT,
     published_at INTEGER,
-    rating INTEGER
+    rating INTEGER,
+    cover_hash TEXT
   );
   CREATE TABLE IF NOT EXISTS manga_data (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -57,6 +58,10 @@ if (!metaColumnNames.has('published_at')) {
 
 if (!metaColumnNames.has('rating')) {
   sqlite.exec('ALTER TABLE manga_meta ADD COLUMN rating INTEGER')
+}
+
+if (!metaColumnNames.has('cover_hash')) {
+  sqlite.exec('ALTER TABLE manga_meta ADD COLUMN cover_hash TEXT')
 }
 
 sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS manga_meta_slug_idx ON manga_meta (slug)')
