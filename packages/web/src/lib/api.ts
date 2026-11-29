@@ -7,6 +7,10 @@ export interface MangaListItem {
   coverPath: string | null
   /** arthash of the cover (base64url), null until it has been computed. */
   coverHash: string | null
+  /** When the manga entered the library (ms); null until backfilled. */
+  ingestedAt: number | null
+  /** Release date on the source site (ms). */
+  publishedAt: number | null
   type: string | null
   tags: string[] | null
   rating: number | null
@@ -21,6 +25,8 @@ export interface MangaMeta {
   meta: string | null
   rating: number | null
   coverHash: string | null
+  ingestedAt: number | null
+  publishedAt: number | null
 }
 
 export interface MangaPage {

@@ -30,6 +30,7 @@ const messages = {
     coverAlt: '「{title}」の表紙',
     searchPlaceholder: 'タイトルまたはタグで検索',
     searchLabel: '漫画を検索',
+    ingestedOn: '{date} 収録',
   },
   viewer: {
     backToList: '一覧に戻る',
@@ -37,6 +38,8 @@ const messages = {
     pageAlt: '{index} ページ',
     pageCount: '{count} ページ',
     length: 'ページ数',
+    ingestedAt: '収録日',
+    publishedAt: '公開日',
     startReading: '読み始める',
     jumpToPage: 'ページへ移動',
     go: '移動',

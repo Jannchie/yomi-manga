@@ -14,6 +14,7 @@ import PaginationBar from '../components/PaginationBar.vue'
 import { useMangaListQuery } from '../composables/useMangaListQuery'
 import { coverImageSrcSet, coverImageUrl, fetchMangaPage, fetchMangaTypes } from '../lib/api'
 import { resolveCategoryLabel } from '../lib/categories'
+import { formatDate, isoDate } from '../lib/date'
 import { isPlainKey, markImageLoaded } from '../lib/dom'
 import { detectTextLang } from '../lib/text'
 
@@ -67,6 +68,10 @@ const cards = computed(() =>
       rating: typeof item.rating === 'number' && item.rating > 0 ? item.rating : null,
       category: type ? resolveCategoryLabel(type, t, te) : null,
       tags: tags.length > 0 ? tags.join(' · ') : null,
+      ingested:
+        typeof item.ingestedAt === 'number'
+          ? { label: formatDate(item.ingestedAt, locale.value), iso: isoDate(item.ingestedAt) }
+          : null,
       cover: item.coverPath
         ? {
             src: coverImageUrl(item.coverPath),
@@ -302,6 +307,11 @@ function normalizeSearch(value: string): string | null {
           <p v-if="card.category || card.tags" class="manga-card__sub">
             <span v-if="card.category" class="manga-card__type">{{ card.category }}</span>
             <span v-if="card.tags" class="manga-card__tags">{{ card.tags }}</span>
+          </p>
+          <p v-if="card.ingested" class="manga-card__date tabular">
+            <time :datetime="card.ingested.iso">
+              {{ t('list.ingestedOn', { date: card.ingested.label }) }}
+            </time>
           </p>
         </div>
       </RouterLink>
@@ -547,6 +557,13 @@ function normalizeSearch(value: string): string | null {
   min-height: 2lh;
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+
+.manga-card__date {
+  margin-top: 0.125rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 .manga-card__sub {
