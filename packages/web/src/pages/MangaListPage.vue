@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
+import CoverPlaceholder from '../components/CoverPlaceholder.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import { useMangaListQuery } from '../composables/useMangaListQuery'
 import { coverImageSrcSet, coverImageUrl, fetchMangaPage, fetchMangaTypes } from '../lib/api'
@@ -67,7 +68,11 @@ const cards = computed(() =>
       category: type ? resolveCategoryLabel(type, t, te) : null,
       tags: tags.length > 0 ? tags.join(' · ') : null,
       cover: item.coverPath
-        ? { src: coverImageUrl(item.coverPath), srcset: coverImageSrcSet(item.coverPath) }
+        ? {
+            src: coverImageUrl(item.coverPath),
+            srcset: coverImageSrcSet(item.coverPath),
+            hash: item.coverHash,
+          }
         : null,
     }
   }),
@@ -265,6 +270,7 @@ function normalizeSearch(value: string): string | null {
     <div v-else class="manga-grid" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
       <RouterLink v-for="card in cards" :key="card.id" :to="`/manga/${card.id}`" class="manga-card">
         <div class="cover-frame">
+          <CoverPlaceholder v-if="card.cover" :hash="card.cover.hash" />
           <img
             v-if="card.cover"
             :src="card.cover.src"

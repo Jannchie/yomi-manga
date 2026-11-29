@@ -351,7 +351,8 @@ select {
 /* ---------- Manga images ---------- */
 /*
  * A 2:3 cover slot. Its ::before pulses as the placeholder until the .cover-img inside
- * is marked loaded, so loading state needs no reactive data.
+ * is marked loaded (or an arthash .cover-placeholder is shown), so loading state needs no
+ * reactive data.
  */
 .cover-frame {
   position: relative;
@@ -370,8 +371,18 @@ select {
   animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
-.cover-frame:has(> .cover-img.is-loaded)::before {
+.cover-frame:has(> .cover-img.is-loaded)::before,
+.cover-frame:has(> .cover-placeholder)::before {
   animation: none;
+}
+
+/* Shapes decoded from the cover's arthash, shown under the real cover until it fades in. */
+.cover-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Hairline inside the edge so light covers don't bleed into the page. */

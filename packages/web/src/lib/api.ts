@@ -5,6 +5,8 @@ export interface MangaListItem {
   id: number
   title: string
   coverPath: string | null
+  /** arthash of the cover (base64url), null until it has been computed. */
+  coverHash: string | null
   type: string | null
   tags: string[] | null
   rating: number | null
@@ -18,6 +20,7 @@ export interface MangaMeta {
   tags: string[] | null
   meta: string | null
   rating: number | null
+  coverHash: string | null
 }
 
 export interface MangaPage {
